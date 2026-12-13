@@ -1,0 +1,278 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Igreja {
+  id          String                 @id @default(cuid())
+  nome        String
+  pessoas     Pessoa[]
+  celulas     Celula[]
+  visitas     Visita[]
+  modelos     MensagemModelo[]
+  usuarios    Usuario[]
+  lancamentos LancamentoFinanceiro[]
+  convites    ConviteLider[]
+  avisos      Aviso[]
+}
+
+enum Papel {
+  pastor
+  diacono
+  lider
+  financeiro_lancar
+  financeiro_ver
+}
+
+/// Conta de acesso (a autenticação do Better Auth se liga a este id).
+model Usuario {
+  id       String         @id @default(cuid())
+  igrejaId String
+  igreja   Igreja         @relation(fields: [igrejaId], references: [id])
+  nome     String
+  email    String         @unique
+  papeis   UsuarioPapel[]
+  celulas  CelulaLider[]
+}
+
+model UsuarioPapel {
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+  papel     Papel
+
+  @@id([usuarioId, papel])
+}
+
+model CelulaLider {
+  celulaId  String
+  celula    Celula  @relation(fields: [celulaId], references: [id])
+  usuarioId String
+  usuario   Usuario @relation(fields: [usuarioId], references: [id])
+
+  @@id([celulaId, usuarioId])
+}
+
+/// Histórico de mudanças de permissão: quem, quando, o quê.
+model AuditoriaPermissao {
+  id         String   @id @default(cuid())
+  igrejaId   String
+  atorId     String
+  alvoId     String
+  concedidos Papel[]
+  removidos  Papel[]
+  em         DateTime @default(now())
+}
+
+enum StatusPessoa {
+  novo
+  contatado
+  foi_a_celula
+  proposto_membro
+  membro
+}
+
+model Pessoa {
+  id               String            @id @default(cuid())
+  igrejaId         String
+  igreja           Igreja            @relation(fields: [igrejaId], references: [id])
+  nome             String
+  telefone         String // só dígitos, com DDD
+  cep              String?
+  numero           String?
+  logradouro       String?
+  bairro           String?
+  cidade           String?
+  latitude         Float?
+  longitude        Float?
+  status           StatusPessoa      @default(novo)
+  /// Nulo para membros importados até o líder registrar o consentimento (LGPD).
+  consentimentoEm  DateTime?
+  optOutEm         DateTime?
+  /// Quando o pastor viu a saída na aba "Saídas".
+  optOutVistoEm    DateTime?
+  /// Quem registrou o aceite: id do usuário (líder/diácono) ou "autocadastro".
+  consentimentoPor String?
+  /// Data em que o pastor confirmou como membro.
+  membroDesde      DateTime?         @db.Date
+  dataNascimento   DateTime?         @db.Date
+  criadoEm         DateTime          @default(now())
+  visitas          Visita[]
+  encaminhamento   Encaminhamento?
+  envios           MensagemEnviada[]
+  celulas          CelulaMembro[]
+  presencas        Presenca[]
+  avisosRecebidos  AvisoEnvio[]
+
+  @@unique([igrejaId, telefone])
+}
+
+model CelulaMembro {
+  celulaId String
+  celula   Celula @relation(fields: [celulaId], references: [id])
+  pessoaId String
+  pessoa   Pessoa @relation(fields: [pessoaId], references: [id])
+
+  @@id([celulaId, pessoaId])
+}
+
+/// Um encontro já realizado (dia/horário fixos da célula); criado ao registrar a presença.
+model Encontro {
+  id        String     @id @default(cuid())
+  celulaId  String
+  celula    Celula     @relation(fields: [celulaId], references: [id])
+  data      DateTime   @db.Date
+  presencas Presenca[]
+
+  @@unique([celulaId, data])
+}
+
+model Presenca {
+  encontroId String
+  encontro   Encontro @relation(fields: [encontroId], references: [id])
+  pessoaId   String
+  pessoa     Pessoa   @relation(fields: [pessoaId], references: [id])
+  presente   Boolean
+
+  @@id([encontroId, pessoaId])
+}
+
+model Visita {
+  id              String   @id @default(cuid())
+  igrejaId        String
+  igreja          Igreja   @relation(fields: [igrejaId], references: [id])
+  pessoaId        String
+  pessoa          Pessoa   @relation(fields: [pessoaId], references: [id])
+  registradaPorId String
+  em              DateTime @default(now())
+}
+
+model Celula {
+  id              String           @id @default(cuid())
+  igrejaId        String
+  igreja          Igreja           @relation(fields: [igrejaId], references: [id])
+  nome            String
+  latitude        Float?
+  longitude       Float?
+  diaSemana       Int // 0 = domingo
+  horario         String // "20:00"
+  liderNome       String
+  liderTelefone   String
+  cep             String?
+  numero          String?
+  logradouro      String?
+  bairro          String?
+  cidade          String?
+  membros         CelulaMembro[]
+  encontros       Encontro[]
+  encaminhamentos Encaminhamento[]
+  lideres         CelulaLider[]
+}
+
+/// Resultado do encaminhamento: célula escolhida ou fila "sem célula" (celulaId nulo).
+model Encaminhamento {
+  id          String    @id @default(cuid())
+  pessoaId    String    @unique
+  pessoa      Pessoa    @relation(fields: [pessoaId], references: [id])
+  celulaId    String?
+  celula      Celula?   @relation(fields: [celulaId], references: [id])
+  distanciaKm Float?
+  criadoEm    DateTime  @default(now())
+  /// Preenchido quando o visitante responde SAIR: some do painel do líder.
+  canceladoEm DateTime?
+}
+
+enum ChaveModelo {
+  boas_vindas
+  aviso_lider
+  parabens
+  rodape
+}
+
+/// Textos editáveis pelo pastor. Variáveis: {nome}, {lider}, {telefone}.
+model MensagemModelo {
+  id       String      @id @default(cuid())
+  igrejaId String
+  igreja   Igreja      @relation(fields: [igrejaId], references: [id])
+  chave    ChaveModelo
+  texto    String
+
+  @@unique([igrejaId, chave])
+}
+
+/// Registro de envio: garante que um retry não manda a mesma mensagem duas vezes.
+model MensagemEnviada {
+  id         String      @id @default(cuid())
+  pessoaId   String
+  pessoa     Pessoa      @relation(fields: [pessoaId], references: [id])
+  chave      ChaveModelo
+  /// Distingue envios recorrentes (ex.: ano do parabéns). Vazio para mensagens únicas.
+  referencia String      @default("")
+  enviadaEm  DateTime    @default(now())
+
+  @@unique([pessoaId, chave, referencia])
+}
+
+enum TipoLancamento {
+  dizimo
+  oferta
+  despesa
+}
+
+/// Lançamento manual. Valor sempre em centavos (inteiro), nunca float.
+model LancamentoFinanceiro {
+  id             String         @id @default(cuid())
+  igrejaId       String
+  igreja         Igreja         @relation(fields: [igrejaId], references: [id])
+  tipo           TipoLancamento
+  categoria      String?
+  valorCentavos  Int
+  data           DateTime       @db.Date
+  descricao      String?
+  comprovanteUrl String?
+  criadoPorId    String
+  criadoEm       DateTime       @default(now())
+}
+
+/// Link de convite que o pastor manda só para líderes. Uso único, expira.
+model ConviteLider {
+  id          String    @id @default(cuid())
+  igrejaId    String
+  igreja      Igreja    @relation(fields: [igrejaId], references: [id])
+  token       String    @unique
+  criadoPorId String
+  expiraEm    DateTime
+  usadoEm     DateTime?
+  usadoPorId  String?
+}
+
+/// Aviso do pastor para todos os membros com consentimento; enviado aos poucos pela fila.
+model Aviso {
+  id          String       @id @default(cuid())
+  igrejaId    String
+  igreja      Igreja       @relation(fields: [igrejaId], references: [id])
+  texto       String
+  criadoPorId String
+  criadoEm    DateTime     @default(now())
+  envios      AvisoEnvio[]
+}
+
+enum StatusEnvio {
+  pendente
+  enviado
+  falhou
+}
+
+model AvisoEnvio {
+  avisoId   String
+  aviso     Aviso       @relation(fields: [avisoId], references: [id])
+  pessoaId  String
+  pessoa    Pessoa      @relation(fields: [pessoaId], references: [id])
+  status    StatusEnvio @default(pendente)
+  enviadoEm DateTime?
+
+  @@id([avisoId, pessoaId])
+}

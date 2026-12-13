@@ -1,0 +1,12 @@
+# Postgres só para testes locais (porta 5433, dados descartáveis em tmpfs).
+services:
+  db-test:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: teste
+      POSTGRES_PASSWORD: teste
+      POSTGRES_DB: vidas_sul_teste
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
