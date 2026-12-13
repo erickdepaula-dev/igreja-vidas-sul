@@ -4,6 +4,7 @@ import { definirEnderecoCelula, localDaCelula } from "../celulas/enderecoCelula"
 import { dbTeste, limparBanco } from "../teste/db";
 import { aceitarConviteLider, gerarConviteLider } from "./conviteLider";
 import { carregarAtor } from "./definirPapeis";
+import { criarAuth } from "../lib/auth";
 import { pode, type Ator } from "./pode";
 
 const pastor: Ator = { papeis: ["pastor"], celulasLideradas: [] };
@@ -18,7 +19,7 @@ beforeEach(async () => {
 afterAll(() => dbTeste.$disconnect());
 
 const dadosRui = {
-  nome: "Rui Costa", email: "rui@exemplo.com", telefone: "(11) 93333-0000",
+  nome: "Rui Costa", email: "rui@exemplo.com", telefone: "(11) 93333-0000", senha: "senha-forte-123",
   nomeCelula: "Célula Colinas", diaSemana: 3, horario: "20:00",
 };
 
@@ -80,7 +81,7 @@ describe("convite de líder", () => {
   });
 
   it.each([
-    { nome: " " }, { email: "sem-arroba" }, { telefone: "123" }, { nomeCelula: "" }, { diaSemana: 9 }, { horario: "25:00" },
+    { nome: " " }, { email: "sem-arroba" }, { telefone: "123" }, { nomeCelula: "" }, { diaSemana: 9 }, { horario: "25:00" }, { senha: "curta" },
   ])("dados inválidos %o são recusados", async (errado) => {
     expect(await aceitarConviteLider(await convite(), { ...dadosRui, ...errado }, agora, dbTeste)).toEqual({ ok: false, erro: "dados_invalidos" });
   });
@@ -88,5 +89,26 @@ describe("convite de líder", () => {
   it("só o pastor gera convite", async () => {
     const lider: Ator = { papeis: ["lider"], celulasLideradas: [] };
     expect(await gerarConviteLider(lider, igrejaId, "x", agora, dbTeste)).toEqual({ ok: false, erro: "sem_permissao" });
+  });
+});
+
+describe("login do líder", () => {
+  const auth = criarAuth(dbTeste, { secret: "segredo-so-de-teste-com-32-caracteres!!", baseURL: "http://localhost:3000" });
+
+  it("entra com o e-mail e a senha que escolheu no convite", async () => {
+    const r = await aceitarConviteLider(await convite(), dadosRui, agora, dbTeste);
+    if (!r.ok) throw new Error(r.erro);
+
+    const login = await auth.api.signInEmail({ body: { email: "rui@exemplo.com", password: "senha-forte-123" } });
+    expect(login.user.id).toBe(r.usuarioId);
+  });
+
+  it("senha errada não entra", async () => {
+    await aceitarConviteLider(await convite(), dadosRui, agora, dbTeste);
+    await expect(auth.api.signInEmail({ body: { email: "rui@exemplo.com", password: "errada-errada" } })).rejects.toThrow();
+  });
+
+  it("ninguém cria conta direto pelo endpoint de cadastro (só por convite)", async () => {
+    await expect(auth.api.signUpEmail({ body: { email: "x@exemplo.com", password: "senha-forte-123", name: "X" } })).rejects.toThrow();
   });
 });

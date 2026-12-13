@@ -5,5 +5,5 @@ import { URL_TESTE } from "./globalSetup";
 export const dbTeste = new PrismaClient({ adapter: new PrismaPg({ connectionString: URL_TESTE }) });
 
 export async function limparBanco() {
-  await dbTeste.$executeRawUnsafe('TRUNCATE "AvisoEnvio", "Aviso", "ConviteLider", "LancamentoFinanceiro", "Presenca", "Encontro", "CelulaMembro", "AuditoriaPermissao", "CelulaLider", "UsuarioPapel", "Usuario", "MensagemEnviada", "Encaminhamento", "MensagemModelo", "Visita", "Pessoa", "Celula", "Igreja" CASCADE');
+  await dbTeste.$executeRawUnsafe('TRUNCATE "Sessao", "Conta", "Verificacao", "AvisoEnvio", "Aviso", "ConviteLider", "LancamentoFinanceiro", "Presenca", "Encontro", "CelulaMembro", "AuditoriaPermissao", "CelulaLider", "UsuarioPapel", "Usuario", "MensagemEnviada", "Encaminhamento", "MensagemModelo", "Visita", "Pessoa", "Celula", "Igreja" CASCADE');
 }

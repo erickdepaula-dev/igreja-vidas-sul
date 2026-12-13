@@ -1,4 +1,6 @@
 import { randomBytes } from "node:crypto";
+import { hashPassword } from "better-auth/crypto";
+import { SENHA_MINIMA } from "../lib/auth";
 import type { PrismaClient } from "../generated/prisma/client";
 import { HORARIO } from "../celulas/horarioCelula";
 import { normalizarTelefone } from "../visitantes/cadastrarVisitante";
@@ -28,6 +30,7 @@ export type CadastroLider = {
   nomeCelula: string;
   diaSemana: number;
   horario: string;
+  senha: string;
 };
 
 export type ResultadoConvite =
@@ -49,17 +52,23 @@ export async function aceitarConviteLider(
   const telefone = normalizarTelefone(dados.telefone);
   const valido =
     nome && nomeCelula && telefone && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
-    Number.isInteger(dados.diaSemana) && dados.diaSemana >= 0 && dados.diaSemana <= 6 && HORARIO.test(dados.horario);
+    Number.isInteger(dados.diaSemana) && dados.diaSemana >= 0 && dados.diaSemana <= 6 && HORARIO.test(dados.horario) && dados.senha.length >= SENHA_MINIMA;
   if (!valido || !telefone) return { ok: false, erro: "dados_invalidos" };
 
   const convite = await db.conviteLider.findUnique({ where: { token } });
   if (!convite || convite.usadoEm || convite.expiraEm <= agora) return { ok: false, erro: "convite_invalido" };
   if (await db.usuario.findUnique({ where: { email } })) return { ok: false, erro: "email_em_uso" };
 
+  const senhaHash = await hashPassword(dados.senha);
   try {
     return await db.$transaction(async (tx) => {
       const usuario = await tx.usuario.create({
-        data: { igrejaId: convite.igrejaId, nome, email, papeis: { create: [{ papel: "lider" }] } },
+        data: {
+          igrejaId: convite.igrejaId, nome, email, papeis: { create: [{ papel: "lider" }] },
+        },
+      });
+      await tx.conta.create({
+        data: { id: randomBytes(16).toString("hex"), providerId: "credential", accountId: usuario.id, userId: usuario.id, password: senhaHash },
       });
       // Marca o convite como usado de forma atômica: dois cadastros simultâneos não usam o mesmo link.
       const marcado = await tx.conviteLider.updateMany({

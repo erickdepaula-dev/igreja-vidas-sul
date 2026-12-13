@@ -30,13 +30,20 @@ enum Papel {
 
 /// Conta de acesso (a autenticação do Better Auth se liga a este id).
 model Usuario {
-  id       String         @id @default(cuid())
-  igrejaId String
-  igreja   Igreja         @relation(fields: [igrejaId], references: [id])
-  nome     String
-  email    String         @unique
-  papeis   UsuarioPapel[]
-  celulas  CelulaLider[]
+  id            String         @id @default(cuid())
+  igrejaId      String
+  igreja        Igreja         @relation(fields: [igrejaId], references: [id])
+  nome          String
+  email         String         @unique
+  papeis        UsuarioPapel[]
+  celulas       CelulaLider[]
+  // Campos exigidos pelo Better Auth (o Usuario é a tabela "user" dele).
+  emailVerified Boolean        @default(false)
+  image         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  sessoes       Sessao[]
+  contas        Conta[]
 }
 
 model UsuarioPapel {
@@ -275,4 +282,45 @@ model AvisoEnvio {
   enviadoEm DateTime?
 
   @@id([avisoId, pessoaId])
+}
+
+// ---- Better Auth (tabelas session, account e verification renomeadas) ----
+
+model Sessao {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  usuario   Usuario  @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Conta {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  usuario               Usuario   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  /// Hash da senha (nunca a senha em texto).
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+}
+
+model Verificacao {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
