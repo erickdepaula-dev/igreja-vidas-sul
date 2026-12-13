@@ -11,7 +11,8 @@
     "start": "next start",
     "lint": "eslint .",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "start:painel": "npm install --include=dev && prisma generate && prisma migrate deploy && next build && next start -p 3002"
   },
   "keywords": [],
   "author": "",
