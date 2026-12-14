@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { pode } from "@/acesso/pode";
 import { geocodificarViaCepNominatim } from "@/integracoes/geocodificador";
 import { db } from "@/lib/db";
@@ -41,5 +42,6 @@ export async function salvarVisitante(_anterior: EstadoVisitante, form: FormData
     { db, geocodificar: geocodificarViaCepNominatim },
   );
   if (!r.ok) return erro(MENSAGENS[r.erro]);
+  revalidatePath("/visitantes/novo");
   return { tipo: "ok", nome, jaVeio: !r.novaPessoa, semLocalizacao: r.semLocalizacao };
 }
