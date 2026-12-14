@@ -6,12 +6,14 @@ import { hojeNaIgreja, Pagina } from "@/componentes/ui";
 import { db } from "@/lib/db";
 import { exigirSessao } from "@/lib/servidor";
 import { LiderInicio } from "./LiderInicio";
+import { NovaCelula } from "./NovaCelula";
 
 /** Início: o pastor vai ao dashboard; o líder vê as pendências das células; os demais, atalhos do papel. */
 export default async function Inicio() {
   const { nome, ator, igrejaId } = await exigirSessao();
   if (pode(ator, "dashboard:ver")) redirect("/dashboard");
   const celulas = await resumoDoLider(igrejaId, ator.celulasLideradas, new Date(), db);
+  const liderSemCelula = ator.papeis.includes("lider") && ator.celulasLideradas.length === 0;
 
   const atalhos = [
     { href: "/visitantes/novo", rotulo: "Cadastrar visitante", dica: "Recepção do culto", visivel: pode(ator, "visitante:cadastrar") },
@@ -21,6 +23,7 @@ export default async function Inicio() {
   return (
     <Pagina>
       {celulas.length > 0 ? <LiderInicio nome={nome} hoje={hojeNaIgreja()} celulas={celulas} /> : null}
+      {liderSemCelula ? <NovaCelula nome={nome} /> : null}
       {atalhos.length > 0 ? (
         <nav className="flex flex-col gap-3" aria-label="Atalhos">
           {atalhos.map((a) => (
@@ -34,7 +37,7 @@ export default async function Inicio() {
           ))}
         </nav>
       ) : null}
-      {celulas.length === 0 && atalhos.length === 0 ? (
+      {!liderSemCelula && celulas.length === 0 && atalhos.length === 0 ? (
         <p className="text-sm text-suave">Seu acesso ainda não tem telas liberadas. Fale com o pastor.</p>
       ) : null}
     </Pagina>
