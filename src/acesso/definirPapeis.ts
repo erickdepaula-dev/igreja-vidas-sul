@@ -7,6 +7,8 @@ export async function carregarAtor(usuarioId: string, db: PrismaClient): Promise
     where: { id: usuarioId },
     include: { papeis: true, celulas: true },
   });
+  // Conta sem acesso não tem papel nenhum (defesa extra além do bloqueio no login).
+  if (!u.ativo) return { papeis: [], celulasLideradas: [] };
   return { papeis: u.papeis.map((p) => p.papel), celulasLideradas: u.celulas.map((c) => c.celulaId) };
 }
 

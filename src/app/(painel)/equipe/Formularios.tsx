@@ -1,0 +1,135 @@
+"use client";
+
+import { useActionState, useState, useTransition } from "react";
+import { Campo } from "@/componentes/Campo";
+import { classeBotao, classeCartao } from "@/componentes/ui";
+import { alternarAcesso, conferirUsuario, novaSenha, novoMembro, salvarMembro, type Resposta } from "./acoes";
+
+export const ROTULO_PAPEL: Record<string, { nome: string; dica: string }> = {
+  pastor: { nome: "Pastor", dica: "Acesso a tudo, inclusive WhatsApp, IA e equipe" },
+  diacono: { nome: "Diácono", dica: "Cadastra visitantes no culto" },
+  lider: { nome: "Líder de célula", dica: "Painel da própria célula" },
+  financeiro_lancar: { nome: "Financeiro (lança)", dica: "Lança dízimos, ofertas e despesas" },
+  financeiro_ver: { nome: "Financeiro (só vê)", dica: "Só consulta o financeiro" },
+};
+
+function Retorno({ r }: { r: Resposta }) {
+  if (!r) return null;
+  return r.ok ? <p role="status" className="text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="text-sm text-erro">{r.erro}</p>;
+}
+
+/** Campo de usuário que avisa na hora se o nome já existe. */
+function CampoUsuario({ inicial, atual }: { inicial?: string; atual?: string }) {
+  const [aviso, setAviso] = useState<"disponivel" | "em_uso" | "invalido" | null>(null);
+  const [, iniciar] = useTransition();
+  return (
+    <div className="flex flex-col gap-1">
+      <Campo
+        rotulo="Usuário"
+        name="usuario"
+        defaultValue={inicial}
+        autoCapitalize="none"
+        spellCheck={false}
+        placeholder="Ex.: erick"
+        onChange={() => setAviso(null)}
+        onBlur={(e) => {
+          const v = e.currentTarget.value.trim();
+          if (!v || v.toLowerCase() === atual) return setAviso(null);
+          iniciar(async () => setAviso(await conferirUsuario(v)));
+        }}
+      />
+      {aviso === "em_uso" ? <span role="alert" className="text-xs text-erro">Esse usuário já existe. Escolha outro.</span> : null}
+      {aviso === "invalido" ? <span className="text-xs text-erro">Use 3 a 30 letras, números, ponto ou _ (sem espaço).</span> : null}
+      {aviso === "disponivel" ? <span className="text-xs text-marca-claro">Disponível ✓</span> : null}
+    </div>
+  );
+}
+
+function EscolherPapeis({ marcados }: { marcados: string[] }) {
+  return (
+    <fieldset className="grid gap-2 sm:grid-cols-2">
+      <legend className="mb-1.5 text-sm text-[#c9c9c4]">Papéis</legend>
+      {Object.entries(ROTULO_PAPEL).map(([id, p]) => (
+        <label key={id} className="flex cursor-pointer items-start gap-3 rounded-xl border border-borda p-3 has-checked:border-marca has-checked:bg-marca-fundo">
+          <input type="checkbox" name="papel" value={id} defaultChecked={marcados.includes(id)} className="mt-0.5 size-5 shrink-0 accent-marca" />
+          <span>
+            <span className="block text-sm font-semibold">{p.nome}</span>
+            <span className="block text-xs text-suave">{p.dica}</span>
+          </span>
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
+function CamposIdentificacao(v: { nome?: string; usuario?: string; email?: string; telefone?: string; atual?: string }) {
+  return (
+    <>
+      <Campo rotulo="Nome" name="nome" defaultValue={v.nome} required />
+      <div className="grid gap-3 sm:grid-cols-3">
+        <CampoUsuario inicial={v.usuario} atual={v.atual} />
+        <Campo rotulo="Telefone" name="telefone" type="tel" inputMode="tel" defaultValue={v.telefone} placeholder="(00) 00000-0000" />
+        <Campo rotulo="E-mail" name="email" type="email" defaultValue={v.email} />
+      </div>
+      <p className="-mt-2 text-xs text-suave">A pessoa entra com qualquer um dos três. Preencha pelo menos um.</p>
+    </>
+  );
+}
+
+export function NovoMembro() {
+  const [r, acao, enviando] = useActionState(novoMembro, null);
+  return (
+    <form action={acao} key={r?.ok ? r.rodada : 0} className={`${classeCartao} flex flex-col gap-4 p-4`}>
+      <CamposIdentificacao />
+      <Campo rotulo="Senha provisória" name="senha" type="text" autoComplete="off" minLength={8} required dica="Mínimo de 8 caracteres. Passe para a pessoa trocar depois." />
+      <EscolherPapeis marcados={["diacono"]} />
+      <Retorno r={r} />
+      <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Criando…" : "Criar conta"}</button>
+    </form>
+  );
+}
+
+export type DadosMembro = { id: string; nome: string; usuario: string; email: string; telefone: string; papeis: string[]; ativo: boolean };
+
+export function EditarMembro({ m, souEu }: { m: DadosMembro; souEu: boolean }) {
+  const [r, acao, salvando] = useActionState(salvarMembro.bind(null, m.id), null);
+  const [rSenha, acaoSenha, trocando] = useActionState(novaSenha.bind(null, m.id), null);
+  const [rAcesso, setRAcesso] = useState<Resposta>(null);
+  const [pendente, iniciar] = useTransition();
+
+  return (
+    <div className="flex flex-col gap-4 border-t border-linha p-4">
+      <form action={acao} className="flex flex-col gap-4">
+        <CamposIdentificacao nome={m.nome} usuario={m.usuario} email={m.email} telefone={m.telefone} atual={m.usuario} />
+        <EscolherPapeis marcados={m.papeis} />
+        <Retorno r={r} />
+        <button type="submit" disabled={salvando} className={classeBotao}>{salvando ? "Salvando…" : "Salvar alterações"}</button>
+      </form>
+
+      <form action={acaoSenha} className="flex flex-col gap-2 border-t border-linha pt-4">
+        <div className="flex items-end gap-3">
+          <div className="flex-1"><Campo rotulo="Nova senha provisória" name="senha" type="text" autoComplete="off" minLength={8} required /></div>
+          <button type="submit" disabled={trocando} className="h-12 shrink-0 rounded-[10px] border border-marca px-4 text-sm font-semibold text-marca">
+            {trocando ? "…" : "Trocar senha"}
+          </button>
+        </div>
+        <Retorno r={rSenha} />
+      </form>
+
+      {!souEu ? (
+        <div className="flex flex-col gap-2 border-t border-linha pt-4">
+          <button
+            type="button"
+            disabled={pendente}
+            onClick={() => iniciar(async () => setRAcesso(await alternarAcesso(m.id, !m.ativo)))}
+            className={`h-11 rounded-lg border px-4 text-sm font-semibold ${m.ativo ? "border-erro text-erro" : "border-marca text-marca"}`}
+          >
+            {m.ativo ? "Remover acesso" : "Devolver acesso"}
+          </button>
+          <p className="text-xs text-suave">{m.ativo ? "A pessoa sai na hora e não consegue mais entrar. O histórico fica guardado." : "A pessoa volta a entrar com os mesmos dados."}</p>
+          <Retorno r={rAcesso} />
+        </div>
+      ) : null}
+    </div>
+  );
+}

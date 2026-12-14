@@ -17,7 +17,8 @@ export function FormLider({ token }: { token: string }) {
       <h2 className="font-titulo text-sm tracking-[1.5px] text-marca-claro uppercase">Seus dados</h2>
       <Campo rotulo="Nome completo" name="nome" defaultValue={v?.nome} autoComplete="name" required />
       <Campo rotulo="WhatsApp" name="telefone" defaultValue={v?.telefone} type="tel" inputMode="tel" placeholder="(00) 00000-0000" autoComplete="tel" required />
-      <Campo rotulo="E-mail" name="email" defaultValue={v?.email} type="email" autoComplete="email" required />
+      <Campo rotulo="Usuário para entrar" name="usuario" defaultValue={v?.usuario} autoCapitalize="none" spellCheck={false} placeholder="Ex.: joao.silva" dica="Você também pode entrar com o telefone. Sem espaços." />
+      <Campo rotulo="E-mail (opcional)" name="email" defaultValue={v?.email} type="email" autoComplete="email" />
       <Campo rotulo="Senha" name="senha" type="password" minLength={8} autoComplete="new-password" dica="Mínimo de 8 caracteres." required />
 
       <h2 className="mt-2 font-titulo text-sm tracking-[1.5px] text-marca-claro uppercase">Sua célula</h2>

@@ -28,6 +28,11 @@ export async function exigirSessao(): Promise<Sessao> {
   const sessao = await obterAuth().api.getSession({ headers: cabecalhos });
   if (!sessao) redirect("/entrar");
   const usuario = await db.usuario.findUniqueOrThrow({ where: { id: sessao.user.id } });
+  // Acesso removido pelo pastor: encerra a sessão e volta ao login.
+  if (!usuario.ativo) {
+    await obterAuth().api.signOut({ headers: cabecalhos }).catch(() => undefined);
+    redirect("/entrar");
+  }
   return {
     usuarioId: usuario.id,
     nome: usuario.nome,

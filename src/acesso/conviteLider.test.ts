@@ -77,7 +77,9 @@ describe("convite de líder", () => {
     const token = await convite();
 
     expect(await aceitarConviteLider(token, dadosRui, agora, dbTeste)).toEqual({ ok: false, erro: "email_em_uso" });
-    expect((await aceitarConviteLider(token, { ...dadosRui, email: "novo@exemplo.com" }, agora, dbTeste)).ok).toBe(true);
+    // Telefone também é único: precisa ser outro.
+    expect(await aceitarConviteLider(token, { ...dadosRui, email: "novo@exemplo.com" }, agora, dbTeste)).toEqual({ ok: false, erro: "telefone_em_uso" });
+    expect((await aceitarConviteLider(token, { ...dadosRui, email: "novo@exemplo.com", telefone: "(11) 94444-0000" }, agora, dbTeste)).ok).toBe(true);
   });
 
   it.each([

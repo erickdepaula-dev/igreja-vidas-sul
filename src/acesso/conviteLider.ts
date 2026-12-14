@@ -4,6 +4,7 @@ import { SENHA_MINIMA } from "../lib/auth";
 import type { PrismaClient } from "../generated/prisma/client";
 import { HORARIO } from "../celulas/horarioCelula";
 import { normalizarTelefone } from "../visitantes/cadastrarVisitante";
+import { DOMINIO_SEM_EMAIL, validarIdentificadores } from "./equipe";
 import { pode, type Ator } from "./pode";
 
 export const VALIDADE_CONVITE_DIAS = 7;
@@ -25,7 +26,10 @@ export async function gerarConviteLider(
 
 export type CadastroLider = {
   nome: string;
+  /** Opcional quando houver usuário. */
   email: string;
+  /** Nome de usuário para entrar (opcional). */
+  usuario?: string;
   telefone: string;
   nomeCelula: string;
   diaSemana: number;
@@ -35,7 +39,7 @@ export type CadastroLider = {
 
 export type ResultadoConvite =
   | { ok: true; usuarioId: string; celulaId: string }
-  | { ok: false; erro: "convite_invalido" | "email_em_uso" | "dados_invalidos" };
+  | { ok: false; erro: "convite_invalido" | "email_em_uso" | "usuario_em_uso" | "telefone_em_uso" | "dados_invalidos" };
 
 class ConviteIndisponivel extends Error {}
 
@@ -48,23 +52,29 @@ export async function aceitarConviteLider(
 ): Promise<ResultadoConvite> {
   const nome = dados.nome.trim();
   const nomeCelula = dados.nomeCelula.trim();
-  const email = dados.email.trim().toLowerCase();
   const telefone = normalizarTelefone(dados.telefone);
   const valido =
-    nome && nomeCelula && telefone && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) &&
+    nome && nomeCelula && telefone &&
     Number.isInteger(dados.diaSemana) && dados.diaSemana >= 0 && dados.diaSemana <= 6 && HORARIO.test(dados.horario) && dados.senha.length >= SENHA_MINIMA;
   if (!valido || !telefone) return { ok: false, erro: "dados_invalidos" };
 
   const convite = await db.conviteLider.findUnique({ where: { token } });
   if (!convite || convite.usadoEm || convite.expiraEm <= agora) return { ok: false, erro: "convite_invalido" };
-  if (await db.usuario.findUnique({ where: { email } })) return { ok: false, erro: "email_em_uso" };
+  // Usuário, e-mail e telefone únicos: avisa exatamente o que já existe.
+  const ids = await validarIdentificadores({ usuario: dados.usuario, email: dados.email, telefone: dados.telefone }, db);
+  if (!ids.ok) {
+    const e = ids.erro;
+    return { ok: false, erro: e === "email_em_uso" || e === "usuario_em_uso" || e === "telefone_em_uso" ? e : "dados_invalidos" };
+  }
+  const email = ids.valores.email ?? `${randomBytes(9).toString("hex")}@${DOMINIO_SEM_EMAIL}`;
 
   const senhaHash = await hashPassword(dados.senha);
   try {
     return await db.$transaction(async (tx) => {
       const usuario = await tx.usuario.create({
         data: {
-          igrejaId: convite.igrejaId, nome, email, papeis: { create: [{ papel: "lider" }] },
+          igrejaId: convite.igrejaId, nome, email, usuario: ids.valores.usuario, telefone,
+          papeis: { create: [{ papel: "lider" }] },
         },
       });
       await tx.conta.create({

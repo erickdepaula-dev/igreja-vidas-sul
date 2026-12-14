@@ -4,7 +4,7 @@ export type CelulaEncontrada = { id: string; distanciaKm: number };
 
 const RAIO_TERRA_KM = 6371;
 
-function distanciaKm(a: Coordenada, b: Coordenada): number {
+export function distanciaKm(a: Coordenada, b: Coordenada): number {
   const rad = (g: number) => (g * Math.PI) / 180;
   const dLat = rad(b.lat - a.lat);
   const dLng = rad(b.lng - a.lng);

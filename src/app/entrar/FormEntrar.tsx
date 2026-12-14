@@ -10,7 +10,7 @@ export function FormEntrar() {
   const [estado, acao, enviando] = useActionState(entrar, inicial);
   return (
     <form action={acao} className="flex flex-col gap-4">
-      <Campo rotulo="E-mail" name="email" defaultValue={estado.email} type="email" autoComplete="email" required />
+      <Campo rotulo="Usuário, telefone ou e-mail" name="email" defaultValue={estado.email} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
       {estado.erro ? (
         <p role="alert" className="text-sm text-erro">{estado.erro}</p>

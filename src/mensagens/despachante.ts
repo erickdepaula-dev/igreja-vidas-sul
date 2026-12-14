@@ -21,7 +21,7 @@ export type Memoria = {
 
 export const novaMemoria = (): Memoria => ({ proximoEnvioEm: 0, parabensFeitoEm: null, pausadoAte: new Map() });
 
-export type ResultadoCiclo = "fora_da_janela" | "aguardando_intervalo" | "boas_vindas" | "aviso" | "nada";
+export type ResultadoCiclo = "fora_da_janela" | "aguardando_intervalo" | "boas_vindas" | "aviso_lider" | "aviso" | "nada";
 
 /**
  * Um ciclo de envio de uma igreja. Manda no máximo UMA mensagem "em massa" por vez,
@@ -74,7 +74,27 @@ export async function cicloDeEnvio(
     return "boas_vindas";
   }
 
-  // 2) Avisos do pastor, um destinatário por vez.
+  // 2) Aviso ao líder de quem o pastor encaminhou depois das boas-vindas (fila "sem célula").
+  const atrasado = await db.pessoa.findFirst({
+    where: {
+      igrejaId, optOutEm: null, id: { notIn: pausados },
+      AND: [{ envios: { some: { chave: "boas_vindas" } } }, { envios: { none: { chave: "aviso_lider" } } }],
+      encaminhamento: { celulaId: { not: null }, canceladoEm: null },
+    },
+    select: { id: true },
+  });
+  if (atrasado) {
+    memoria.proximoEnvioEm = agora.getTime() + intervalo();
+    try {
+      await processarBoasVindas({ pessoaId: atrasado.id }, deps);
+    } catch (e) {
+      memoria.pausadoAte.set(atrasado.id, agora.getTime() + PAUSA_APOS_ERRO_MS);
+      console.error("[whatsapp] aviso ao líder falhou", e);
+    }
+    return "aviso_lider";
+  }
+
+  // 3) Avisos do pastor, um destinatário por vez.
   const aviso = await db.aviso.findFirst({
     where: { igrejaId, envios: { some: { status: "pendente" } } },
     orderBy: { criadoEm: "asc" },
