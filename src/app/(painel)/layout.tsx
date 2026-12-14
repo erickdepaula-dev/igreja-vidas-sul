@@ -40,7 +40,9 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
     },
     {
       titulo: "Minhas células",
-      itens: minhasCelulas.map((c) => ({ href: `/celulas/${c.id}`, rotulo: c.nome, icone: "casa" as const })),
+      itens: minhasCelulas.length && !ehPastor
+        ? [{ href: "/", rotulo: "Início", icone: "grafico" as const }, ...minhasCelulas.map((c) => ({ href: `/celulas/${c.id}`, rotulo: c.nome, icone: "casa" as const }))]
+        : minhasCelulas.map((c) => ({ href: `/celulas/${c.id}`, rotulo: c.nome, icone: "casa" as const })),
     },
     {
       titulo: "Igreja",

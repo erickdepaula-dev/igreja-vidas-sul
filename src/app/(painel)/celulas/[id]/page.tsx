@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { pode } from "@/acesso/pode";
 import { PASSOS_VISITANTE } from "@/celulas/acompanharVisitante";
 import { alertasDeFalta } from "@/celulas/presenca";
+import { ultimoEncontro } from "@/celulas/resumoDoLider";
 import { visitantesEncaminhados } from "@/celulas/visitantesEncaminhados";
 import { classeCampo, classeCartao, dataBr, hojeNaIgreja, Lista, MESES, Pagina, Secao } from "@/componentes/ui";
 import { db } from "@/lib/db";
@@ -14,13 +15,6 @@ import { FormLocal, FormMembro, FormPresenca, VisitanteNaReuniao } from "./Formu
 
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const STATUS = { novo: "Novo", contatado: "Contatado", foi_a_celula: "Foi à célula", proposto_membro: "Proposto a membro", membro: "Membro" } as const;
-
-/** Último dia (hoje ou antes) que cai no dia da semana da célula. */
-function ultimoEncontro(hoje: string, diaSemana: number): string {
-  const d = new Date(`${hoje}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() - diaSemana + 7) % 7));
-  return d.toISOString().slice(0, 10);
-}
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ data?: string }> };
 
@@ -78,6 +72,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
         </a>
       ) : null}
 
+      <div id="presenca" className="scroll-mt-20">
       <Secao titulo="Presença">
         <FormPresenca
           key={`${data}-${pessoasPresenca.length}-${marcados.length}`}
@@ -85,7 +80,9 @@ export default async function PainelCelula({ params, searchParams }: Props) {
         />
         <VisitanteNaReuniao celulaId={id} data={data} />
       </Secao>
+      </div>
 
+      <div id="visitantes" className="scroll-mt-20">
       <Secao titulo="Visitantes encaminhados" contador={emAcompanhamento.length}>
         <div className={classeCartao}>
           {emAcompanhamento.length === 0 ? (
@@ -122,6 +119,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
         </div>
         <p className="text-xs text-suave">Atualize o status em até 72h: depois disso o pastor recebe um alerta.</p>
       </Secao>
+      </div>
 
       {faltas.length > 0 ? (
         <Secao titulo="Faltaram 2 vezes seguidas" contador={faltas.length}>
@@ -135,6 +133,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
         </Secao>
       ) : null}
 
+      <div id="membros" className="scroll-mt-20">
       <Secao titulo="Membros" contador={membros.length}>
         {semAceite.length > 0 ? (
           <div className={classeCartao}>
@@ -164,8 +163,9 @@ export default async function PainelCelula({ params, searchParams }: Props) {
           <div className="mt-3"><FormMembro celulaId={id} /></div>
         </details>
       </Secao>
+      </div>
 
-      <div id="dados" className="scroll-mt-4">
+      <div id="dados" className="scroll-mt-20">
         <Secao titulo="Dia, horário e endereço">
           <FormLocal celulaId={id} diaSemana={celula.diaSemana} horario={celula.horario} cep={celula.cep ?? ""} numero={celula.numero ?? ""} />
         </Secao>
