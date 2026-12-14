@@ -5,17 +5,17 @@ import { revalidatePath } from "next/cache";
 import { pode } from "@/acesso/pode";
 import type { ChaveModelo } from "@/generated/prisma/enums";
 import {
-  criarInstancia, definirWebhook, desconectar, ErroEvolution, estado, numeroConectado, qrCode, remetenteEvolution,
-  type ConexaoEvolution,
+  conexaoDaInstancia, criarInstancia, definirWebhook, desconectar, ErroEvolution, estado, evolutionConfigurada,
+  numeroConectado, qrCode, remetenteEvolution,
 } from "@/integracoes/evolution";
 import { db } from "@/lib/db";
 import { exigirSessao } from "@/lib/servidor";
-import { normalizarTelefone } from "@/visitantes/cadastrarVisitante";
 import { MODELOS_PADRAO } from "@/mensagens/modelosPadrao";
 import { paraWhatsApp } from "@/mensagens/whatsapp";
+import { normalizarTelefone } from "@/visitantes/cadastrarVisitante";
 
 export type Resposta = { ok: true; mensagem?: string } | { ok: false; erro: string };
-export type StatusWhatsApp = { status: "sem_config" | "desconectado" | "conectando" | "conectado"; qr: string | null; numero: string | null; erro?: string };
+export type StatusWhatsApp = { status: "sem_servidor" | "desconectado" | "conectando" | "conectado"; qr: string | null; numero: string | null; erro?: string };
 
 async function sessaoPastor() {
   const s = await exigirSessao();
@@ -23,45 +23,25 @@ async function sessaoPastor() {
   return s;
 }
 
-const conexao = (c: { evolutionUrl: string; evolutionChave: string; instancia: string }): ConexaoEvolution => ({
-  url: c.evolutionUrl, chave: c.evolutionChave, instancia: c.instancia,
-});
-
 const urlWebhook = (token: string) => `${(process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "")}/api/whatsapp/${token}`;
 const mensagemDeErro = (e: unknown) => (e instanceof ErroEvolution ? e.message : "Erro inesperado. Tente de novo.");
 
-export async function salvarServidor(_anterior: Resposta | null, form: FormData): Promise<Resposta> {
-  const s = await sessaoPastor();
-  const url = String(form.get("url") ?? "").trim().replace(/\/+$/, "");
-  const chaveDigitada = String(form.get("chave") ?? "").trim();
-  if (!/^https?:\/\/[^\s]+$/.test(url)) return { ok: false, erro: "Endereço inválido. Ex.: https://evolution.seudominio.com" };
-
-  const atual = await db.configuracaoWhatsApp.findUnique({ where: { igrejaId: s.igrejaId } });
-  const chave = chaveDigitada || atual?.evolutionChave;
-  if (!chave) return { ok: false, erro: "Informe a chave da API." };
-
-  const instancia = atual?.instancia ?? `vidassul-${s.igrejaId.slice(-8)}`;
-  try {
-    // Testa antes de salvar: só grava o que funciona.
-    await estado({ url, chave, instancia });
-  } catch (e) {
-    return { ok: false, erro: mensagemDeErro(e) };
-  }
-  await db.configuracaoWhatsApp.upsert({
-    where: { igrejaId: s.igrejaId },
-    create: { igrejaId: s.igrejaId, evolutionUrl: url, evolutionChave: chave, instancia, webhookToken: randomBytes(24).toString("hex") },
-    update: { evolutionUrl: url, evolutionChave: chave },
-  });
-  revalidatePath("/whatsapp");
-  return { ok: true, mensagem: "Servidor salvo e respondendo." };
+/** A configuração da igreja (instância + token do webhook) é criada sozinha no primeiro uso. */
+async function configDaIgreja(igrejaId: string) {
+  return (
+    (await db.configuracaoWhatsApp.findUnique({ where: { igrejaId } })) ??
+    db.configuracaoWhatsApp.create({
+      data: { igrejaId, instancia: `vidassul-${igrejaId.slice(-8)}`, webhookToken: randomBytes(24).toString("hex") },
+    })
+  );
 }
 
 /** Consulta o estado; com `conectar`, cria a instância se preciso e devolve o QR Code. */
 export async function verificarConexao(conectar: boolean): Promise<StatusWhatsApp> {
   const s = await sessaoPastor();
-  const config = await db.configuracaoWhatsApp.findUnique({ where: { igrejaId: s.igrejaId } });
-  if (!config) return { status: "sem_config", qr: null, numero: null };
-  const c = conexao(config);
+  if (!evolutionConfigurada()) return { status: "sem_servidor", qr: null, numero: null };
+  const config = await configDaIgreja(s.igrejaId);
+  const c = conexaoDaInstancia(config.instancia);
 
   try {
     let e = await estado(c);
@@ -91,9 +71,9 @@ export async function verificarConexao(conectar: boolean): Promise<StatusWhatsAp
 export async function desconectarWhatsApp(): Promise<Resposta> {
   const s = await sessaoPastor();
   const config = await db.configuracaoWhatsApp.findUnique({ where: { igrejaId: s.igrejaId } });
-  if (!config) return { ok: false, erro: "WhatsApp não configurado." };
+  if (!config) return { ok: false, erro: "WhatsApp não conectado." };
   try {
-    await desconectar(conexao(config));
+    await desconectar(conexaoDaInstancia(config.instancia));
   } catch (e) {
     return { ok: false, erro: mensagemDeErro(e) };
   }
@@ -116,7 +96,7 @@ export async function enviarTeste(_anterior: Resposta | null, form: FormData): P
   const config = await db.configuracaoWhatsApp.findUnique({ where: { igrejaId: s.igrejaId } });
   if (!config?.conectado) return { ok: false, erro: "Conecte o WhatsApp primeiro." };
   try {
-    await remetenteEvolution(conexao(config)).enviar(paraWhatsApp(telefone), "Teste do app Vidas Sul: o WhatsApp está funcionando. ✅");
+    await remetenteEvolution(conexaoDaInstancia(config.instancia)).enviar(paraWhatsApp(telefone), "Teste do app Vidas Sul: o WhatsApp está funcionando. ✅");
   } catch (e) {
     return { ok: false, erro: mensagemDeErro(e) };
   }

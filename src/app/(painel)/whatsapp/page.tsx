@@ -7,7 +7,7 @@ import { exigirSessao } from "@/lib/servidor";
 import { LIMITE_BOAS_VINDAS_MS } from "@/mensagens/despachante";
 import { MODELOS_PADRAO, VARIAVEIS_MODELO } from "@/mensagens/modelosPadrao";
 import { verificarConexao } from "./acoes";
-import { Conexao, Envios, FormServidor, Textos } from "./PainelWhatsApp";
+import { Conexao, Envios, Textos } from "./PainelWhatsApp";
 
 const TITULOS: Record<ChaveModelo, string> = {
   boas_vindas: "Boas-vindas ao visitante",
@@ -31,10 +31,11 @@ export default async function WhatsApp() {
   const { ator, igrejaId } = await exigirSessao();
   if (!pode(ator, "dashboard:ver")) redirect("/");
 
-  const [config, modelos, status, boasVindas, avisos] = await Promise.all([
+  // Primeiro o status: ele cria a configuração da igreja no primeiro acesso.
+  const status = await verificarConexao(false);
+  const [config, modelos, boasVindas, avisos] = await Promise.all([
     db.configuracaoWhatsApp.findUnique({ where: { igrejaId } }),
     db.mensagemModelo.findMany({ where: { igrejaId } }),
-    verificarConexao(false),
     boasVindasNaFila(igrejaId),
     db.avisoEnvio.count({ where: { status: "pendente", aviso: { igrejaId } } }),
   ]);
@@ -45,9 +46,8 @@ export default async function WhatsApp() {
     <Pagina largura="3xl">
       <header>
         <h1 className="text-2xl font-bold">WhatsApp</h1>
-        <p className="mt-1 text-sm text-suave">Conecte o número da igreja e ajuste as mensagens automáticas.</p>
+        <p className="mt-1 text-sm text-suave">Escaneie o QR Code com o celular da igreja e ajuste as mensagens automáticas.</p>
       </header>
-      <FormServidor url={config?.evolutionUrl ?? ""} chaveFinal={config ? config.evolutionChave.slice(-4) : null} />
       <Conexao inicial={status} />
       {config ? (
         <Envios ativos={config.enviosAtivos} conectado={status.status === "conectado"} fila={{ boasVindas, avisos }} />

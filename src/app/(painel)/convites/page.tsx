@@ -4,6 +4,7 @@ import { dataHoraBr, Lista, Pagina, Secao } from "@/componentes/ui";
 import { db } from "@/lib/db";
 import { exigirSessao } from "@/lib/servidor";
 import { GerarConvite } from "./GerarConvite";
+import { LinkCadastro } from "./LinkCadastro";
 
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 
@@ -20,6 +21,10 @@ export default async function Convites() {
       <h1 className="text-2xl font-bold">Convidar líder</h1>
       <p className="-mt-3 text-sm text-suave">O líder cria a própria conta e a célula pelo link. Depois informa o endereço da célula.</p>
       <GerarConvite />
+
+      <Secao titulo="Cadastro de membros">
+        <LinkCadastro link={`${(process.env.BETTER_AUTH_URL ?? "").replace(/\/+$/, "")}/cadastro`} />
+      </Secao>
 
       <Secao titulo="Células" contador={celulas.length}>
         <Lista

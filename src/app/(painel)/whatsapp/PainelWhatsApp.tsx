@@ -4,7 +4,7 @@ import { useActionState, useCallback, useEffect, useRef, useState, useTransition
 import { Campo } from "@/componentes/Campo";
 import { classeBotao, classeBotaoSecundario, classeCartao } from "@/componentes/ui";
 import {
-  alternarEnvios, desconectarWhatsApp, enviarTeste, salvarModelos, salvarServidor, verificarConexao,
+  alternarEnvios, desconectarWhatsApp, enviarTeste, salvarModelos, verificarConexao,
   type Resposta, type StatusWhatsApp,
 } from "./acoes";
 
@@ -25,29 +25,8 @@ function Cartao({ titulo, descricao, children }: { titulo: string; descricao?: s
   );
 }
 
-export function FormServidor({ url, chaveFinal }: { url: string; chaveFinal: string | null }) {
-  const [r, acao, enviando] = useActionState(salvarServidor, null);
-  return (
-    <Cartao titulo="1. Servidor do WhatsApp" descricao="Dados da Evolution API. Peça ao suporte técnico se não souber.">
-      <form action={acao} className="flex flex-col gap-4">
-        <Campo rotulo="Endereço da Evolution API" name="url" type="url" defaultValue={url} placeholder="https://evolution.seudominio.com" required />
-        <Campo
-          rotulo="Chave da API (apikey)"
-          name="chave"
-          type="password"
-          autoComplete="off"
-          placeholder={chaveFinal ? `•••• ${chaveFinal} (deixe vazio para manter)` : "Cole a chave aqui"}
-          required={!chaveFinal}
-        />
-        <Retorno r={r} />
-        <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Testando…" : "Salvar e testar"}</button>
-      </form>
-    </Cartao>
-  );
-}
-
 const ROTULO_STATUS = {
-  sem_config: { texto: "Não configurado", cor: "bg-borda text-suave" },
+  sem_servidor: { texto: "Servidor não configurado", cor: "bg-borda text-suave" },
   desconectado: { texto: "Desconectado", cor: "bg-erro/20 text-erro" },
   conectando: { texto: "Aguardando leitura do QR", cor: "bg-[#3a3214] text-[#f2d35b]" },
   conectado: { texto: "Conectado", cor: "bg-marca-fundo text-marca-claro" },
@@ -84,7 +63,7 @@ export function Conexao({ inicial }: { inicial: StatusWhatsApp }) {
 
   const rotulo = ROTULO_STATUS[status.status];
   return (
-    <Cartao titulo="2. Conexão do número" descricao="Use um número só da igreja. Ele vai mandar as mensagens automáticas.">
+    <Cartao titulo="1. Conexão do número" descricao="Use um número só da igreja. Ele vai mandar as mensagens automáticas.">
       <div className="flex flex-wrap items-center gap-3">
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${rotulo.cor}`}>{rotulo.texto}</span>
         {status.numero ? <span className="text-sm text-suave">+{status.numero}</span> : null}
@@ -108,8 +87,8 @@ export function Conexao({ inicial }: { inicial: StatusWhatsApp }) {
         </div>
       ) : null}
 
-      {status.status === "sem_config" ? (
-        <p className="text-sm text-suave">Salve o servidor acima para conectar.</p>
+      {status.status === "sem_servidor" ? (
+        <p className="text-sm text-suave">O servidor do WhatsApp ainda não foi configurado. Fale com o suporte técnico.</p>
       ) : status.status === "conectado" ? (
         <button type="button" onClick={sair} disabled={pendente} className={`${classeBotaoSecundario} border-erro text-erro`}>
           {pendente ? "Desconectando…" : "Desconectar número"}
@@ -130,7 +109,7 @@ export function Envios({ ativos, conectado, fila }: { ativos: boolean; conectado
   const [rTeste, acaoTeste, testando] = useActionState(enviarTeste, null);
 
   return (
-    <Cartao titulo="3. Envios automáticos" descricao="Boas-vindas 24h após a visita, aviso ao líder, parabéns e avisos. Só entre 9h e 20h, com intervalo entre mensagens.">
+    <Cartao titulo="2. Envios automáticos" descricao="Boas-vindas 24h após a visita, aviso ao líder, parabéns e avisos. Só entre 9h e 20h, com intervalo entre mensagens.">
       <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4">
         <span className="text-sm">{ligado ? "Ligados" : "Pausados"}</span>
         <input
@@ -170,7 +149,7 @@ export function Textos({ modelos }: { modelos: Modelo[] }) {
   const [r, acao, enviando] = useActionState(salvarModelos, null);
   const refs = useRef<Record<string, HTMLTextAreaElement | null>>({});
   return (
-    <Cartao titulo="4. Textos das mensagens" descricao="As palavras entre chaves são trocadas automaticamente. Ex.: {nome} vira o nome da pessoa.">
+    <Cartao titulo="3. Textos das mensagens" descricao="As palavras entre chaves são trocadas automaticamente. Ex.: {nome} vira o nome da pessoa.">
       <form action={acao} className="flex flex-col gap-5">
         {modelos.map((m) => (
           <div key={m.chave} className="flex flex-col gap-1.5">

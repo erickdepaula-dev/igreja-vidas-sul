@@ -1,4 +1,4 @@
-import { remetenteEvolution } from "../integracoes/evolution";
+import { conexaoDaInstancia, evolutionConfigurada, remetenteEvolution } from "../integracoes/evolution";
 import { db } from "../lib/db";
 import { cicloDeEnvio, novaMemoria, type Memoria } from "./despachante";
 
@@ -8,14 +8,14 @@ let rodando = false;
 
 /** Roda os ciclos de envio de todas as igrejas com WhatsApp conectado e envios ativos. */
 async function tique() {
-  if (rodando) return;
+  if (rodando || !evolutionConfigurada()) return;
   rodando = true;
   try {
     const configs = await db.configuracaoWhatsApp.findMany({ where: { conectado: true, enviosAtivos: true } });
     for (const c of configs) {
       const memoria = memorias.get(c.igrejaId) ?? novaMemoria();
       memorias.set(c.igrejaId, memoria);
-      const whatsapp = remetenteEvolution({ url: c.evolutionUrl, chave: c.evolutionChave, instancia: c.instancia });
+      const whatsapp = remetenteEvolution(conexaoDaInstancia(c.instancia));
       await cicloDeEnvio(c.igrejaId, new Date(), { db, whatsapp, memoria });
     }
   } catch (e) {

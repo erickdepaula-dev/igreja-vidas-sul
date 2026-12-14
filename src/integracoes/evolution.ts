@@ -2,10 +2,23 @@ import "server-only";
 import QRCode from "qrcode";
 import type { WhatsAppSender } from "../mensagens/whatsapp";
 
-/** Cliente mínimo da Evolution API v2. Endereço e chave vêm da aba WhatsApp (banco), não do código. */
+export class ErroEvolution extends Error {}
+
+/** Cliente mínimo da Evolution API v2. Endereço e chave ficam no servidor (EVOLUTION_API_URL / EVOLUTION_API_KEY); o pastor só lê o QR Code. */
 export type ConexaoEvolution = { url: string; chave: string; instancia: string };
 
-export class ErroEvolution extends Error {}
+const variavel = (nome: string) => process.env[nome]?.trim().replace(/^["']|["']$/g, "") || undefined;
+
+/** Servidor da Evolution configurado nas variáveis de ambiente? */
+export const evolutionConfigurada = () => !!(variavel("EVOLUTION_API_URL") && variavel("EVOLUTION_API_KEY"));
+
+/** Conexão da instância da igreja usando o servidor configurado no ambiente. */
+export function conexaoDaInstancia(instancia: string): ConexaoEvolution {
+  const url = variavel("EVOLUTION_API_URL");
+  const chave = variavel("EVOLUTION_API_KEY");
+  if (!url || !chave) throw new ErroEvolution("Servidor do WhatsApp não configurado. Fale com o suporte técnico.");
+  return { url, chave, instancia };
+}
 
 async function chamar<T>(c: ConexaoEvolution, caminho: string, init: { method: string; json?: unknown } = { method: "GET" }): Promise<T> {
   let res: Response;
