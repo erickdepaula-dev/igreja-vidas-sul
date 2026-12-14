@@ -35,7 +35,13 @@ export default async function FichaPessoa({ params }: Props) {
           {p.membroDesde ? ` · membro desde ${dataBr(p.membroDesde)}` : ""}
           {nasc ? ` · nasceu em ${nasc}` : ""}
         </p>
+        <p className="text-sm text-suave">
+          Cônjuge:{" "}
+          {p.conjuge ? <Link href={`/pessoas/${p.conjuge.id}`} className="text-marca-claro underline">{p.conjuge.nome}</Link> : p.conjugeNome ? <span className="text-texto">{p.conjugeNome}</span> : "não informado"}
+          {" · "}Batismo: {p.batismoEm ? <span className="text-texto">{dataBr(p.batismoEm)}</span> : "não informado"}
+        </p>
         <div className="mt-1 flex flex-wrap gap-2 text-xs">
+          {p.status === "membro" && !p.cadastroCompletoEm ? <span className="rounded-full bg-linha px-2 py-0.5 text-suave">Cadastro por completar pelo líder</span> : null}
           {p.optOutEm ? <span className="rounded-full bg-erro/20 px-2 py-0.5 text-erro">Saiu das mensagens em {dataBr(p.optOutEm)}</span> : null}
           {!p.consentimentoEm ? <span className="rounded-full bg-linha px-2 py-0.5 text-suave">Sem autorização de mensagens</span> : null}
           <a href={`https://wa.me/55${p.telefone}`} target="_blank" rel="noreferrer" className="rounded-full border border-marca px-2 py-0.5 text-marca">Abrir WhatsApp</a>

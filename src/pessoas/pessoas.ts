@@ -109,6 +109,7 @@ export async function fichaPessoa(ator: Ator, igrejaId: string, pessoaId: string
     where: { id: pessoaId, igrejaId },
     include: {
       celulas: { include: { celula: true } },
+      conjuge: { select: { id: true, nome: true } },
       visitas: { orderBy: { em: "desc" }, take: 20 },
       envios: { orderBy: { enviadaEm: "desc" }, take: 20 },
       encaminhamento: { include: { celula: true } },
