@@ -62,7 +62,7 @@ Importação única de **membros** por planilha (CSV exportado do Excel/Google, 
 - No formulário: nome, telefone, CEP/número, nascimento, **escolha do líder** (lista com líder, célula, bairro, dia e horário — sem telefone nem endereço do líder) e a caixa de **aceite** (obrigatória).
 - Ao enviar, a pessoa vira **membro da célula do líder escolhido**, com o consentimento registrado como "autocadastro". Telefone já existente é atualizado, sem duplicar. Quem tinha respondido SAIR e aceita de novo volta a receber.
 - Membro cadastrado pelo líder: caixa de aceite **marcada por padrão**; o sistema guarda **quem** registrou o aceite.
-- Pendência: a página pública precisa de proteção contra robôs e limite de envios por IP quando o app existir.
+- Proteção da página pública: campo isca + tempo mínimo de envio e limite de 5 cadastros a cada 10 min por IP (feito em 14/12/2026).
 
 ### 3.9 Aba "Saídas" do pastor
 - Quem responde SAIR aparece na aba com nome, telefone, célula e data, e conta como "nova" até o pastor abrir a aba. Não há mensagem de WhatsApp ao pastor (para não aumentar o volume no número).
@@ -131,3 +131,18 @@ Referência visual: foto da igreja (a enviar). Seguir `emil-design-eng` e `web-d
 - Disponibilidade do PostGIS no Postgres do ICP não verificada (não é necessário).
 - Domínio definitivo a adquirir.
 - Precisão do Nominatim em endereços brasileiros — fallback manual no mapa.
+
+### 10.1 A fazer (adiado — anotado em 15/12/2026)
+- **Backup automático do banco (prioridade alta antes do uso real).** Hoje não há cópia dos dados.
+  Proposta: `pg_dump` diário do banco `vidas_sul` (container `ic-postgresql-F1dD`) para uma pasta
+  fora do container na VPS, guardando os últimos 14 dias; idealmente uma cópia também fora da VPS
+  (ex.: armazenamento em nuvem). Testar a restauração uma vez.
+- **Líder adicionar visitante direto na reunião da célula**: hoje a lista de presença só mostra
+  membros e visitantes encaminhados.
+- **Segurança operacional**: tirar `vidas_sul` de `VPS_SQL_DATABASES` no MCP `vps` depois que a
+  conta do pastor de verdade existir; trocar a senha de teste do ERICK ADM (ou remover o acesso).
+- **SSL dos outros sites da VPS**: migrar os certificados da conta ZeroSSL (erro 409) para a conta
+  Let's Encrypt antes de fevereiro de 2027.
+- **Domínio próprio da igreja**: ao registrar, atualizar `BETTER_AUTH_URL` e reconectar o WhatsApp
+  (o webhook usa essa URL).
+- Relatórios em PDF/Excel (financeiro do mês, presença por célula).
