@@ -11,8 +11,13 @@ export default async function Inicio() {
   const saidasNovas = ehPastor
     ? await db.pessoa.count({ where: { igrejaId, optOutEm: { not: null }, optOutVistoEm: null } })
     : 0;
+  const minhasCelulas = ator.celulasLideradas.length
+    ? await db.celula.findMany({ where: { id: { in: [...ator.celulasLideradas] }, igrejaId }, orderBy: { nome: "asc" } })
+    : [];
 
-  const atalhos = [
+  type Atalho = { href: string; rotulo: string; dica: string; visivel: boolean; contador?: number };
+  const atalhos: Atalho[] = [
+    ...minhasCelulas.map((c) => ({ href: `/celulas/${c.id}`, rotulo: c.nome, dica: c.cep ? "Presença, visitantes e membros" : "Falta informar o endereço", visivel: true })),
     { href: "/dashboard", rotulo: "Dashboard do mês", dica: "Entradas, visitantes, alertas", visivel: ehPastor },
     { href: "/visitantes/novo", rotulo: "Cadastrar visitante", dica: "Recepção do culto", visivel: pode(ator, "visitante:cadastrar") },
     { href: "/financeiro", rotulo: "Financeiro", dica: "Dízimos, ofertas e despesas", visivel: pode(ator, "financeiro:ver") },

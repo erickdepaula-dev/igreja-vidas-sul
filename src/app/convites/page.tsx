@@ -26,6 +26,7 @@ export default async function Convites() {
           vazio="Nenhuma célula ainda. Convide o primeiro líder."
           itens={celulas.map((c) => ({
             chave: c.id,
+            href: `/celulas/${c.id}`,
             principal: c.nome,
             secundario: `${c.liderNome} · ${DIAS[c.diaSemana]} ${c.horario}${c.cep ? "" : " · sem endereço"}`,
             destaque: `${c._count.membros} membro(s)`,

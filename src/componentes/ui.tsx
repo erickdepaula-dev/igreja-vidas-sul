@@ -67,7 +67,7 @@ export function SeletorMes({ rota, mes }: { rota: string; mes: string }) {
   );
 }
 
-export type ItemLista = { chave: string; principal: string; secundario?: string; destaque?: ReactNode };
+export type ItemLista = { chave: string; principal: string; secundario?: string; destaque?: ReactNode; href?: string };
 
 export function Lista({ titulo, vazio, itens }: { titulo?: string; vazio: string; itens: ItemLista[] }) {
   return (
@@ -78,12 +78,8 @@ export function Lista({ titulo, vazio, itens }: { titulo?: string; vazio: string
       ) : (
         <ul className="divide-y divide-linha">
           {itens.map((i) => (
-            <li key={i.chave} className="flex items-center justify-between gap-3 px-4 py-3">
-              <div className="min-w-0">
-                <p className="truncate text-sm font-medium">{i.principal}</p>
-                {i.secundario ? <p className="truncate text-xs text-suave">{i.secundario}</p> : null}
-              </div>
-              {i.destaque ? <span className="shrink-0 text-xs text-suave">{i.destaque}</span> : null}
+            <li key={i.chave}>
+              <ConteudoItem item={i} />
             </li>
           ))}
         </ul>
@@ -94,3 +90,17 @@ export function Lista({ titulo, vazio, itens }: { titulo?: string; vazio: string
 
 export const dataBr = (d: Date) => d.toLocaleDateString("pt-BR", { timeZone: "UTC" });
 export const dataHoraBr = (d: Date) => d.toLocaleString("pt-BR", { timeZone: FUSO_IGREJA, dateStyle: "short", timeStyle: "short" });
+
+function ConteudoItem({ item: i }: { item: ItemLista }) {
+  const conteudo = (
+    <>
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium">{i.principal}</p>
+        {i.secundario ? <p className="truncate text-xs text-suave">{i.secundario}</p> : null}
+      </div>
+      {i.destaque ? <span className="shrink-0 text-xs text-suave">{i.destaque}</span> : null}
+    </>
+  );
+  const classe = "flex items-center justify-between gap-3 px-4 py-3";
+  return i.href ? <Link href={i.href} className={`${classe} hover:bg-linha`}>{conteudo}</Link> : <div className={classe}>{conteudo}</div>;
+}
