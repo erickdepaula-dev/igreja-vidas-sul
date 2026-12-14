@@ -92,36 +92,44 @@ enum StatusPessoa {
 }
 
 model Pessoa {
-  id               String            @id @default(cuid())
-  igrejaId         String
-  igreja           Igreja            @relation(fields: [igrejaId], references: [id])
-  nome             String
-  telefone         String // só dígitos, com DDD
-  cep              String?
-  numero           String?
-  logradouro       String?
-  bairro           String?
-  cidade           String?
-  latitude         Float?
-  longitude        Float?
-  status           StatusPessoa      @default(novo)
+  id                 String            @id @default(cuid())
+  igrejaId           String
+  igreja             Igreja            @relation(fields: [igrejaId], references: [id])
+  nome               String
+  telefone           String // só dígitos, com DDD
+  cep                String?
+  numero             String?
+  logradouro         String?
+  bairro             String?
+  cidade             String?
+  latitude           Float?
+  longitude          Float?
+  status             StatusPessoa      @default(novo)
   /// Nulo para membros importados até o líder registrar o consentimento (LGPD).
-  consentimentoEm  DateTime?
-  optOutEm         DateTime?
+  consentimentoEm    DateTime?
+  optOutEm           DateTime?
   /// Quando o pastor viu a saída na aba "Saídas".
-  optOutVistoEm    DateTime?
+  optOutVistoEm      DateTime?
   /// Quem registrou o aceite: id do usuário (líder/diácono) ou "autocadastro".
-  consentimentoPor String?
+  consentimentoPor   String?
   /// Data em que o pastor confirmou como membro.
-  membroDesde      DateTime?         @db.Date
-  dataNascimento   DateTime?         @db.Date
-  criadoEm         DateTime          @default(now())
-  visitas          Visita[]
-  encaminhamento   Encaminhamento?
-  envios           MensagemEnviada[]
-  celulas          CelulaMembro[]
-  presencas        Presenca[]
-  avisosRecebidos  AvisoEnvio[]
+  membroDesde        DateTime?         @db.Date
+  dataNascimento     DateTime?         @db.Date
+  batismoEm          DateTime?         @db.Date
+  /// Cônjuge cadastrado na igreja; se não for, só o nome em `conjugeNome`.
+  conjugeId          String?
+  conjuge            Pessoa?           @relation("Conjuge", fields: [conjugeId], references: [id], onDelete: SetNull)
+  conjugeDe          Pessoa[]          @relation("Conjuge")
+  conjugeNome        String?
+  /// Quando o líder completou o cadastro (nascimento, cônjuge, batismo). Nulo = tarefa pendente.
+  cadastroCompletoEm DateTime?
+  criadoEm           DateTime          @default(now())
+  visitas            Visita[]
+  encaminhamento     Encaminhamento?
+  envios             MensagemEnviada[]
+  celulas            CelulaMembro[]
+  presencas          Presenca[]
+  avisosRecebidos    AvisoEnvio[]
 
   @@unique([igrejaId, telefone])
 }

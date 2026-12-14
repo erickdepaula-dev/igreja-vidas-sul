@@ -16,7 +16,7 @@ import { FormLocal, FormMembro, FormPresenca, VisitanteNaReuniao } from "./Formu
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const STATUS = { novo: "Novo", contatado: "Contatado", foi_a_celula: "Foi à célula", proposto_membro: "Proposto a membro", membro: "Membro" } as const;
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ data?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ data?: string; salvo?: string }> };
 
 /** Painel do líder: presença, visitantes encaminhados, membros, alertas e dados da célula. */
 export default async function PainelCelula({ params, searchParams }: Props) {
@@ -31,7 +31,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
   if (!celula) notFound();
 
   const hoje = hojeNaIgreja();
-  const pedida = (await searchParams).data;
+  const { data: pedida, salvo } = await searchParams;
   const data = pedida && /^\d{4}-\d{2}-\d{2}$/.test(pedida) && pedida <= hoje ? pedida : ultimoEncontro(hoje, celula.diaSemana);
 
   const [visitantes, faltas, aniversariantes, encontro] = await Promise.all([
@@ -152,9 +152,13 @@ export default async function PainelCelula({ params, searchParams }: Props) {
             </ul>
           </div>
         ) : null}
+        {salvo && membros.some((m) => m.id === salvo) ? <p role="status" className="text-sm text-marca-claro">Cadastro de {membros.find((m) => m.id === salvo)?.nome} salvo.</p> : null}
         <Lista
           vazio="Nenhum membro ainda."
-          itens={membros.map((m) => ({ chave: m.id, principal: m.nome, secundario: telefoneLegivel(m.telefone), destaque: m.optOutEm ? "saiu das mensagens" : undefined }))}
+          itens={membros.map((m) => ({
+            chave: m.id, principal: m.nome, secundario: telefoneLegivel(m.telefone), href: `/celulas/${id}/membros/${m.id}`,
+            destaque: !m.cadastroCompletoEm && m.status === "membro" ? <span className="font-semibold text-erro">completar cadastro</span> : m.optOutEm ? "saiu das mensagens" : undefined,
+          }))}
         />
         <details className="group">
           <summary className="flex h-12 cursor-pointer list-none items-center justify-center rounded-xl border border-dashed border-borda text-sm font-semibold text-marca-claro">

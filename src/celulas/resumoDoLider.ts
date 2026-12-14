@@ -2,6 +2,7 @@ import type { PrismaClient } from "../generated/prisma/client";
 import { FUSO_IGREJA, partesNoFuso } from "../dominio/janelaDeEnvio";
 import { aniversariantesDoMes, type Aniversariante } from "../mensagens/aniversarios";
 import { PRAZO_RETORNO_HORAS } from "./alertaSemRetorno";
+import { cadastrosPendentes } from "./completarCadastro";
 import { alertasDeFalta, type AlertaFalta } from "./presenca";
 import { visitantesEncaminhados } from "./visitantesEncaminhados";
 
@@ -23,6 +24,8 @@ export type ResumoCelula = {
   emAcompanhamento: number;
   faltas: AlertaFalta[];
   semAceite: number;
+  /** Membros com o cadastro (nascimento, cônjuge) por completar. */
+  cadastrosPendentes: { id: string; nome: string }[];
   aniversariantes: Aniversariante[];
 };
 
@@ -59,11 +62,12 @@ export async function resumoDoLider(igrejaId: string, celulaIds: readonly string
     const ultimoRealizado = jaAconteceu ? ultimo : somarDias(ultimo, -7);
     const proximoEncontro = ultimo === hoje && !jaAconteceu ? hoje : somarDias(ultimo, 7);
 
-    const [visitantes, faltas, aniversariantes, lancado] = await Promise.all([
+    const [visitantes, faltas, aniversariantes, lancado, pendentes] = await Promise.all([
       visitantesEncaminhados(c.id, db),
       alertasDeFalta({ celulaId: c.id }, db),
       aniversariantesDoMes(igrejaId, { mes: hoje.slice(0, 7), celulaId: c.id }, db),
       db.encontro.findUnique({ where: { celulaId_data: { celulaId: c.id, data: new Date(`${ultimoRealizado}T00:00:00Z`) } }, select: { id: true } }),
+      cadastrosPendentes(c.id, db),
     ]);
 
     return {
@@ -86,6 +90,7 @@ export async function resumoDoLider(igrejaId: string, celulaIds: readonly string
       faltas,
       semAceite: c.membros.filter((m) => !m.pessoa.consentimentoEm && !m.pessoa.optOutEm).length,
       aniversariantes,
+      cadastrosPendentes: pendentes,
     };
   }));
 }

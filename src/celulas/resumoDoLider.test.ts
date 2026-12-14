@@ -34,6 +34,7 @@ describe("resumoDoLider", () => {
   it("antes do horário, o encontro de hoje é o próximo e a pendência é o da semana passada", async () => {
     const [r] = await resumoDoLider(igrejaId, [celulaId], quartaMeioDia, dbTeste);
     expect(r).toMatchObject({ proximoEncontro: "2026-12-16", presencaPendente: "2026-12-09", semEndereco: true, membros: 1, semAceite: 1 });
+    expect(r?.cadastrosPendentes.map((p) => p.nome)).toEqual(["Ana"]);
   });
 
   it("depois do horário, o encontro de hoje fica pendente até lançar a presença", async () => {

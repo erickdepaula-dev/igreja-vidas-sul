@@ -62,6 +62,12 @@ export function LiderInicio({ nome, hoje, celulas }: { nome: string; hoje: strin
             urgente: c.visitantesNovos.some((v) => v.horasRestantes <= 24),
           }] : []),
           ...(c.faltas.length ? [{ chave: "faltas", href: `${base}#membros`, titulo: `${c.faltas.length} membro(s) faltaram 2 vezes seguidas`, dica: c.faltas.map((f) => f.nome).join(", ") }] : []),
+          ...(c.cadastrosPendentes.length ? [{
+            chave: "cadastro",
+            href: c.cadastrosPendentes.length === 1 ? `${base}/membros/${c.cadastrosPendentes[0]?.id}` : `${base}#membros`,
+            titulo: c.cadastrosPendentes.length === 1 ? `Completar o cadastro de ${c.cadastrosPendentes[0]?.nome}` : `Completar o cadastro de ${c.cadastrosPendentes.length} membros`,
+            dica: "Data de nascimento e cônjuge",
+          }] : []),
           ...(c.semAceite ? [{ chave: "aceite", href: `${base}#membros`, titulo: `Confirmar autorização de ${c.semAceite} membro(s)`, dica: "Só recebem mensagens depois do seu aceite" }] : []),
         ];
 
