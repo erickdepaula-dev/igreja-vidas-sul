@@ -1,9 +1,9 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import { pode, type Ator } from "../acesso/pode";
 import { lerData } from "../importacao/importarMembros";
+import { camposConjuge, gravarConjuge, type ConjugeInformado } from "../pessoas/conjuge";
 
-/** Cônjuge: ninguém, alguém da célula (vínculo nos dois cadastros) ou só o nome. */
-export type ConjugeInformado = { tipo: "nenhum" } | { tipo: "pessoa"; pessoaId: string } | { tipo: "nome"; nome: string };
+export type { ConjugeInformado };
 
 export type DadosCadastro = { nascimento: string; batismo: string; conjuge: ConjugeInformado };
 
@@ -39,30 +39,13 @@ export async function completarCadastro(
   const batismo = lerData(dados.batismo);
   if (batismo === "invalida" || (batismo && batismo > agora)) return { ok: false, erro: "batismo_invalido" };
 
-  const c = dados.conjuge;
-  let conjugeId: string | null = null;
-  let conjugeNome: string | null = null;
-  if (c.tipo === "pessoa") {
-    if (c.pessoaId === pessoaId || !(await daCelula(c.pessoaId))) return { ok: false, erro: "conjuge_invalido" };
-    conjugeId = c.pessoaId;
-  } else if (c.tipo === "nome") {
-    conjugeNome = c.nome.trim();
-    if (!conjugeNome) return { ok: false, erro: "conjuge_invalido" };
-  }
+  const conjuge = camposConjuge(pessoaId, dados.conjuge);
+  // O líder só vincula alguém da própria célula.
+  if (!conjuge || (conjuge.conjugeId && !(await daCelula(conjuge.conjugeId)))) return { ok: false, erro: "conjuge_invalido" };
 
   await db.$transaction(async (tx) => {
-    // Desfaz o vínculo antigo do outro lado, se o cônjuge mudou.
-    if (pessoa.conjugeId && pessoa.conjugeId !== conjugeId) {
-      await tx.pessoa.updateMany({ where: { id: pessoa.conjugeId, conjugeId: pessoaId }, data: { conjugeId: null } });
-    }
-    await tx.pessoa.update({
-      where: { id: pessoaId },
-      data: { dataNascimento: nascimento, batismoEm: batismo, conjugeId, conjugeNome, cadastroCompletoEm: agora },
-    });
-    // O cônjuge cadastrado passa a apontar de volta, se ainda não tiver outro.
-    if (conjugeId) {
-      await tx.pessoa.updateMany({ where: { id: conjugeId, conjugeId: null }, data: { conjugeId: pessoaId, conjugeNome: null } });
-    }
+    await tx.pessoa.update({ where: { id: pessoaId }, data: { dataNascimento: nascimento, batismoEm: batismo, cadastroCompletoEm: agora } });
+    await gravarConjuge(tx, pessoaId, pessoa.conjugeId, conjuge);
   });
   return { ok: true };
 }

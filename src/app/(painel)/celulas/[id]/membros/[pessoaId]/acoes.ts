@@ -2,7 +2,8 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { completarCadastro, type ConjugeInformado } from "@/celulas/completarCadastro";
+import { completarCadastro } from "@/celulas/completarCadastro";
+import { lerConjuge } from "@/pessoas/conjuge";
 import { db } from "@/lib/db";
 import { exigirSessao } from "@/lib/servidor";
 
@@ -19,10 +20,7 @@ const MENSAGENS = {
 export async function salvarCadastro(celulaId: string, pessoaId: string, _anterior: Resposta, form: FormData): Promise<Resposta> {
   const s = await exigirSessao();
   const t = (c: string) => String(form.get(c) ?? "").trim();
-  const tipo = t("conjugeTipo");
-  const conjuge: ConjugeInformado =
-    tipo === "pessoa" ? { tipo, pessoaId: t("conjugeId") } : tipo === "nome" ? { tipo, nome: t("conjugeNome") } : { tipo: "nenhum" };
-  const r = await completarCadastro(s.ator, celulaId, pessoaId, { nascimento: t("nascimento"), batismo: t("batismo"), conjuge }, new Date(), db);
+  const r = await completarCadastro(s.ator, celulaId, pessoaId, { nascimento: t("nascimento"), batismo: t("batismo"), conjuge: lerConjuge(form) }, new Date(), db);
   if (!r.ok) return { erro: MENSAGENS[r.erro] };
   revalidatePath(`/celulas/${celulaId}`);
   revalidatePath("/");

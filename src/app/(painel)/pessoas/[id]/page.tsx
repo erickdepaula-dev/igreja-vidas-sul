@@ -17,9 +17,10 @@ type Props = { params: Promise<{ id: string }> };
 export default async function FichaPessoa({ params }: Props) {
   const { id } = await params;
   const { ator, igrejaId } = await exigirSessao();
-  const [ficha, celulas] = await Promise.all([
+  const [ficha, celulas, pessoas] = await Promise.all([
     fichaPessoa(ator, igrejaId, id, db),
     db.celula.findMany({ where: { igrejaId }, orderBy: { nome: "asc" }, select: { id: true, nome: true, liderNome: true } }),
+    db.pessoa.findMany({ where: { igrejaId, id: { not: id } }, orderBy: { nome: "asc" }, select: { id: true, nome: true } }),
   ]);
   if (!ficha) notFound();
   const { pessoa: p, celula, frequencia: f, presencas } = ficha;
@@ -65,6 +66,9 @@ export default async function FichaPessoa({ params }: Props) {
           status={p.status}
           celulas={celulas.map((c) => ({ id: c.id, nome: c.nome, lider: c.liderNome }))}
           status_opcoes={Object.entries(ROTULO_STATUS)}
+          batismo={p.batismoEm ? dataBr(p.batismoEm) : ""}
+          conjuge={{ tipo: p.conjugeId ? "pessoa" : p.conjugeNome ? "nome" : "nenhum", id: p.conjugeId ?? "", nome: p.conjugeNome ?? "" }}
+          pessoas={pessoas}
         />
       </Secao>
 
