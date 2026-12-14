@@ -7,6 +7,7 @@ import { exigirSessao } from "@/lib/servidor";
 export default async function Inicio() {
   const { nome, ator } = await exigirSessao();
   const atalhos = [
+    { href: "/dashboard", rotulo: "Dashboard do mês", visivel: pode(ator, "dashboard:ver") },
     { href: "/visitantes/novo", rotulo: "Cadastrar visitante", visivel: pode(ator, "visitante:cadastrar") },
   ].filter((a) => a.visivel);
 
