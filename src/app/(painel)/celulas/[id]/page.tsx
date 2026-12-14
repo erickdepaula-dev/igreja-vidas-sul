@@ -10,7 +10,7 @@ import { exigirSessao } from "@/lib/servidor";
 import { aniversariantesDoMes } from "@/mensagens/aniversarios";
 import { telefoneLegivel } from "@/mensagens/whatsapp";
 import { mudarStatusVisitante, registrarAceite } from "./acoes";
-import { FormLocal, FormMembro, FormPresenca } from "./Formularios";
+import { FormLocal, FormMembro, FormPresenca, VisitanteNaReuniao } from "./Formularios";
 
 const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 const STATUS = { novo: "Novo", contatado: "Contatado", foi_a_celula: "Foi à célula", proposto_membro: "Proposto a membro", membro: "Membro" } as const;
@@ -54,6 +54,10 @@ export default async function PainelCelula({ params, searchParams }: Props) {
     ...membros.map((m) => ({ id: m.id, nome: m.nome, visitante: false })),
     ...emAcompanhamento.filter((v) => !idsMembros.has(v.pessoaId)).map((v) => ({ id: v.pessoaId, nome: v.nome, visitante: true })),
   ];
+  // Quem já tem presença neste encontro (ex.: visitante de outra célula) continua na lista.
+  const naLista = new Set(pessoasPresenca.map((p) => p.id));
+  const extras = encontro ? await db.pessoa.findMany({ where: { id: { in: encontro.presencas.map((p) => p.pessoaId).filter((id) => !naLista.has(id)) } }, select: { id: true, nome: true } }) : [];
+  pessoasPresenca.push(...extras.map((p) => ({ id: p.id, nome: p.nome, visitante: true })));
   const marcados = encontro?.presencas.filter((p) => p.presente).map((p) => p.pessoaId) ?? [];
   const semAceite = membros.filter((m) => !m.consentimentoEm && !m.optOutEm);
   const semEndereco = !celula.cep;
@@ -75,7 +79,11 @@ export default async function PainelCelula({ params, searchParams }: Props) {
       ) : null}
 
       <Secao titulo="Presença">
-        <FormPresenca celulaId={id} data={data} hoje={hoje} pessoas={pessoasPresenca} marcados={marcados} jaRegistrado={!!encontro} />
+        <FormPresenca
+          key={`${data}-${pessoasPresenca.length}-${marcados.length}`}
+          celulaId={id} data={data} hoje={hoje} pessoas={pessoasPresenca} marcados={marcados} jaRegistrado={!!encontro}
+        />
+        <VisitanteNaReuniao celulaId={id} data={data} />
       </Secao>
 
       <Secao titulo="Visitantes encaminhados" contador={emAcompanhamento.length}>

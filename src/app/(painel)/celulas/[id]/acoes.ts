@@ -6,6 +6,7 @@ import { cadastrarMembroPeloLider } from "@/celulas/cadastrarMembroPeloLider";
 import { definirEnderecoCelula } from "@/celulas/enderecoCelula";
 import { definirHorarioCelula } from "@/celulas/horarioCelula";
 import { registrarPresenca } from "@/celulas/presenca";
+import { adicionarVisitanteNaCelula } from "@/celulas/visitanteNaCelula";
 import { hojeNaIgreja } from "@/componentes/ui";
 import type { StatusPessoa } from "@/generated/prisma/enums";
 import { geocodificarViaCepNominatim } from "@/integracoes/geocodificador";
@@ -75,4 +76,22 @@ export async function salvarLocalEHorario(celulaId: string, anterior: Estado, fo
   }
   atualizar(celulaId);
   return ok(anterior, "Dados da célula salvos.");
+}
+
+export async function visitanteNaReuniao(celulaId: string, data: string, anterior: Estado, form: FormData): Promise<Estado> {
+  const s = await exigirSessao();
+  if (data > hojeNaIgreja()) return { tipo: "erro", mensagem: "Não dá para registrar visitante em encontro futuro." };
+  const r = await adicionarVisitanteNaCelula(
+    s.ator, s.usuarioId,
+    { celulaId, data, nome: texto(form, "nome"), telefone: texto(form, "telefone"), consentimento: form.get("consentimento") === "on" },
+    new Date(), db,
+  );
+  if (!r.ok) {
+    const msg = { sem_permissao: "Você não tem permissão nesta célula.", telefone_invalido: "Telefone inválido. Use DDD + número.", dados_invalidos: "Informe o nome." };
+    return { tipo: "erro", mensagem: msg[r.erro] };
+  }
+  atualizar(celulaId);
+  return ok(anterior, r.jaCadastrado
+    ? `${texto(form, "nome")} já estava cadastrado: presença marcada neste encontro.`
+    : `${texto(form, "nome")} adicionado com presença neste encontro. Agora aparece em Visitantes encaminhados.`);
 }

@@ -3,7 +3,7 @@
 import { useActionState, useState } from "react";
 import { Campo } from "@/componentes/Campo";
 import { classeBotao, classeCampo, classeCartao } from "@/componentes/ui";
-import { novoMembro, salvarLocalEHorario, salvarPresenca, type Estado } from "./acoes";
+import { novoMembro, salvarLocalEHorario, salvarPresenca, visitanteNaReuniao, type Estado } from "./acoes";
 
 const inicial: Estado = { tipo: "inicial" };
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -99,5 +99,29 @@ export function FormLocal(props: { celulaId: string; diaSemana: number; horario:
       <Retorno estado={estado} />
       <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Salvando…" : "Salvar"}</button>
     </form>
+  );
+}
+
+/** Visitante que apareceu na reunião: cadastra e já marca presença no encontro do dia. */
+export function VisitanteNaReuniao({ celulaId, data }: { celulaId: string; data: string }) {
+  const [estado, acao, enviando] = useActionState(visitanteNaReuniao.bind(null, celulaId, data), inicial);
+  const dataBr = data.split("-").reverse().join("/");
+  return (
+    <details className="group" open={estado.tipo === "erro" || undefined}>
+      <summary className="flex h-12 cursor-pointer list-none items-center justify-center rounded-xl border border-dashed border-borda text-sm font-semibold text-marca-claro">
+        + Visitante que veio na reunião
+      </summary>
+      <form action={acao} key={estado.tipo === "ok" ? estado.rodada : 0} className={`${classeCartao} mt-3 flex flex-col gap-4 p-4`}>
+        <p className="text-sm text-[#c9c9c4]">Fica com presença no encontro de <b>{dataBr}</b> e passa a ser acompanhado pela sua célula.</p>
+        <Campo rotulo="Nome completo" name="nome" required autoComplete="off" />
+        <Campo rotulo="WhatsApp" name="telefone" type="tel" inputMode="tel" placeholder="(00) 00000-0000" required />
+        <label className="flex items-start gap-3 rounded-xl border border-marca-borda bg-marca-fundo p-3.5 text-sm leading-snug text-[#d8eed3]">
+          <input type="checkbox" name="consentimento" defaultChecked className="mt-0.5 size-[22px] shrink-0 accent-marca" />
+          A pessoa autorizou receber mensagens da igreja no WhatsApp.
+        </label>
+        <Retorno estado={estado} />
+        <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Salvando…" : "Adicionar visitante"}</button>
+      </form>
+    </details>
   );
 }

@@ -38,7 +38,7 @@ Papéis **combináveis** por pessoa, ligados/desligados pelo pastor no painel:
 
 ### 3.3 Células e presença
 - Célula: o pastor cria a célula e escolhe o(s) líder(es). **Endereço (CEP e número, normalmente a casa do líder), localização, dia da semana e horário são definidos pelo próprio líder**; o pastor também pode editar. O endereço exato não é público. O sistema não cria encontros novos.
-- No dia/horário da célula, o líder marca presença dos membros e pode adicionar visitantes.
+- No dia/horário da célula, o líder marca presença dos membros e pode adicionar visitantes. Visitante que aparece na reunião é cadastrado pelo líder ali mesmo: já fica com presença e passa a ser acompanhado pela célula (status "foi à célula"); membro de outra célula só ganha a presença.
 - **2 faltas seguidas** → alerta no painel do líder e do pastor (sem WhatsApp para o membro).
 
 ### 3.4 Financeiro (manual)
@@ -137,8 +137,6 @@ Referência visual: foto da igreja (a enviar). Seguir `emil-design-eng` e `web-d
   Proposta: `pg_dump` diário do banco `vidas_sul` (container `ic-postgresql-F1dD`) para uma pasta
   fora do container na VPS, guardando os últimos 14 dias; idealmente uma cópia também fora da VPS
   (ex.: armazenamento em nuvem). Testar a restauração uma vez.
-- **Líder adicionar visitante direto na reunião da célula**: hoje a lista de presença só mostra
-  membros e visitantes encaminhados.
 - **Segurança operacional**: tirar `vidas_sul` de `VPS_SQL_DATABASES` no MCP `vps` depois que a
   conta do pastor de verdade existir; trocar a senha de teste do ERICK ADM (ou remover o acesso).
 - **SSL dos outros sites da VPS**: migrar os certificados da conta ZeroSSL (erro 409) para a conta
