@@ -14,9 +14,11 @@ export default async function Equipe() {
   const { ator, igrejaId, usuarioId } = await exigirSessao();
   if (!pode(ator, "permissoes:gerenciar")) redirect("/");
 
+  const celulas = (await db.celula.findMany({ where: { igrejaId }, include: { lideres: { include: { usuario: { select: { nome: true } } } } }, orderBy: { nome: "asc" } }))
+    .map((c) => ({ id: c.id, nome: c.nome, lideres: c.lideres.map((l) => l.usuario.nome).join(", ") }));
   const usuarios = await db.usuario.findMany({
     where: { igrejaId },
-    include: { papeis: true },
+    include: { papeis: true, celulas: true },
     orderBy: [{ ativo: "desc" }, { nome: "asc" }],
   });
 
@@ -24,7 +26,7 @@ export default async function Equipe() {
     <Pagina largura="3xl">
       <header>
         <h1 className="text-2xl font-bold">Equipe e permissões</h1>
-        <p className="mt-1 text-sm text-suave">Crie contas para diáconos, financeiro e outros pastores. Líderes entram pelo convite em Líderes e células.</p>
+        <p className="mt-1 text-sm text-suave">Crie contas para diáconos, financeiro e outros pastores. Líderes podem entrar pelo convite em Líderes e células ou ser criados aqui e ligados às células.</p>
       </header>
 
       <Secao titulo="Nova conta">
@@ -61,7 +63,8 @@ export default async function Equipe() {
                   </summary>
                   <EditarMembro
                     souEu={u.id === usuarioId}
-                    m={{ id: u.id, nome: u.nome, usuario: u.usuario ?? "", email, telefone: u.telefone ?? "", papeis, ativo: u.ativo }}
+                    celulas={celulas}
+                    m={{ id: u.id, nome: u.nome, usuario: u.usuario ?? "", email, telefone: u.telefone ?? "", papeis, ativo: u.ativo, celulas: u.celulas.map((c) => c.celulaId) }}
                   />
                 </details>
               </li>

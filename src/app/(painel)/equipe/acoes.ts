@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import {
   criarMembroEquipe, definirAtivo, editarIdentificadores, mensagemIdentificador, redefinirSenha, usuarioDisponivel,
 } from "@/acesso/equipe";
+import { definirCelulasDoLider } from "@/acesso/celulasDoLider";
 import { definirPapeis } from "@/acesso/definirPapeis";
 import type { Papel } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
@@ -67,4 +68,15 @@ export async function alternarAcesso(alvoId: string, ativo: boolean): Promise<Re
   }
   revalidatePath("/equipe");
   return { ok: true, mensagem: ativo ? "Acesso devolvido." : "Acesso removido.", rodada: 1 };
+}
+
+export async function salvarCelulasDoLider(alvoId: string, anterior: Resposta, form: FormData): Promise<Resposta> {
+  const s = await exigirSessao();
+  const r = await definirCelulasDoLider(s.usuarioId, alvoId, form.getAll("celula").map(String), db);
+  if (!r.ok) {
+    const erro = { sem_permissao: "Só o pastor liga líderes a células.", nao_e_lider: "Marque o papel Líder e salve antes de escolher as células.", celula_invalida: "Célula não encontrada." };
+    return { ok: false, erro: erro[r.erro] };
+  }
+  revalidatePath("/", "layout");
+  return ok(anterior, "Células do líder salvas.");
 }

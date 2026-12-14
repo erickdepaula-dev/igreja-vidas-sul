@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { Campo } from "@/componentes/Campo";
 import { classeBotao, classeCartao } from "@/componentes/ui";
-import { alternarAcesso, conferirUsuario, novaSenha, novoMembro, salvarMembro, type Resposta } from "./acoes";
+import { alternarAcesso, conferirUsuario, novaSenha, novoMembro, salvarCelulasDoLider, salvarMembro, type Resposta } from "./acoes";
 
 export const ROTULO_PAPEL: Record<string, { nome: string; dica: string }> = {
   pastor: { nome: "Pastor", dica: "Acesso a tudo, inclusive WhatsApp, IA e equipe" },
@@ -89,9 +89,10 @@ export function NovoMembro() {
   );
 }
 
-export type DadosMembro = { id: string; nome: string; usuario: string; email: string; telefone: string; papeis: string[]; ativo: boolean };
+export type CelulaOpcao = { id: string; nome: string; lideres: string };
+export type DadosMembro = { id: string; nome: string; usuario: string; email: string; telefone: string; papeis: string[]; ativo: boolean; celulas: string[] };
 
-export function EditarMembro({ m, souEu }: { m: DadosMembro; souEu: boolean }) {
+export function EditarMembro({ m, souEu, celulas }: { m: DadosMembro; souEu: boolean; celulas: CelulaOpcao[] }) {
   const [r, acao, salvando] = useActionState(salvarMembro.bind(null, m.id), null);
   const [rSenha, acaoSenha, trocando] = useActionState(novaSenha.bind(null, m.id), null);
   const [rAcesso, setRAcesso] = useState<Resposta>(null);
@@ -105,6 +106,8 @@ export function EditarMembro({ m, souEu }: { m: DadosMembro; souEu: boolean }) {
         <Retorno r={r} />
         <button type="submit" disabled={salvando} className={classeBotao}>{salvando ? "Salvando…" : "Salvar alterações"}</button>
       </form>
+
+      {m.papeis.includes("lider") ? <CelulasDoLider alvoId={m.id} marcadas={m.celulas} celulas={celulas} /> : null}
 
       <form action={acaoSenha} className="flex flex-col gap-2 border-t border-linha pt-4">
         <div className="flex items-end gap-3">
@@ -131,5 +134,36 @@ export function EditarMembro({ m, souEu }: { m: DadosMembro; souEu: boolean }) {
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** O pastor escolhe as células que o líder lidera (uma célula pode ter mais de um líder). */
+function CelulasDoLider({ alvoId, marcadas, celulas }: { alvoId: string; marcadas: string[]; celulas: CelulaOpcao[] }) {
+  const [r, acao, salvando] = useActionState(salvarCelulasDoLider.bind(null, alvoId), null);
+  return (
+    <form action={acao} className="flex flex-col gap-3 border-t border-linha pt-4">
+      <p className="text-sm font-semibold">Células que lidera</p>
+      {celulas.length === 0 ? (
+        <p className="text-sm text-suave">Nenhuma célula criada ainda. O líder pode criar a dele ao entrar.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {celulas.map((c) => (
+            <label key={c.id} className="flex min-h-11 items-center gap-3 rounded-lg border border-borda px-3 py-2 text-sm has-[:checked]:border-marca has-[:checked]:bg-marca-fundo">
+              <input type="checkbox" name="celula" value={c.id} defaultChecked={marcadas.includes(c.id)} className="size-5 shrink-0 accent-marca" />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate">{c.nome}</span>
+                <span className="block truncate text-xs text-suave">{c.lideres ? `Líder: ${c.lideres}` : "Sem líder"}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      )}
+      <Retorno r={r} />
+      {celulas.length > 0 ? (
+        <button type="submit" disabled={salvando} className="h-12 rounded-[10px] border border-marca px-4 text-sm font-semibold text-marca">
+          {salvando ? "Salvando…" : "Salvar células"}
+        </button>
+      ) : null}
+    </form>
   );
 }
