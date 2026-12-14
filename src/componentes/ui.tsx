@@ -1,13 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { FUSO_IGREJA } from "@/dominio/janelaDeEnvio";
-import { Cabecalho } from "./Cabecalho";
 
-/** Casca das telas logadas: cabeçalho + coluna central. */
-export function Pagina({ subtitulo, largura = "md", children }: { subtitulo: string; largura?: "md" | "3xl"; children: ReactNode }) {
+/** Conteúdo de uma tela do painel (o menu vem do layout). */
+export function Pagina({ largura = "md", children }: { largura?: "md" | "3xl"; children: ReactNode }) {
   return (
-    <main className={`mx-auto flex min-h-dvh w-full flex-col ${largura === "md" ? "max-w-md" : "max-w-3xl"}`}>
-      <Cabecalho subtitulo={subtitulo} />
+    <main className={`mx-auto flex w-full flex-col ${largura === "md" ? "max-w-md" : "max-w-3xl"}`}>
       <div className="flex flex-col gap-6 p-5 pb-12">{children}</div>
     </main>
   );

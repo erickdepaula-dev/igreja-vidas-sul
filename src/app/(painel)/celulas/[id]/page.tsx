@@ -59,7 +59,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
   const semEndereco = !celula.cep;
 
   return (
-    <Pagina subtitulo={`${nome} · ${celula.nome}`}>
+    <Pagina>
       <header className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">{celula.nome}</h1>
         <p className="text-sm text-suave">

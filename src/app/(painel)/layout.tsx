@@ -1,0 +1,55 @@
+import type { ReactNode } from "react";
+import { pode } from "@/acesso/pode";
+import { sair } from "@/componentes/acoesSessao";
+import { db } from "@/lib/db";
+import { exigirSessao } from "@/lib/servidor";
+import { Menu, type GrupoMenu } from "./Menu";
+
+/** Painel logado: menu lateral (desktop) ou gaveta no topo (celular). Cada grupo aparece só para quem pode. */
+export default async function LayoutPainel({ children }: { children: ReactNode }) {
+  const { nome, ator, igrejaId } = await exigirSessao();
+  const ehPastor = pode(ator, "dashboard:ver");
+
+  const [saidasNovas, minhasCelulas, whatsapp] = await Promise.all([
+    ehPastor ? db.pessoa.count({ where: { igrejaId, optOutEm: { not: null }, optOutVistoEm: null } }) : 0,
+    ator.celulasLideradas.length
+      ? db.celula.findMany({ where: { id: { in: [...ator.celulasLideradas] }, igrejaId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } })
+      : [],
+    ehPastor ? db.configuracaoWhatsApp.findUnique({ where: { igrejaId }, select: { conectado: true } }) : null,
+  ]);
+
+  const todos: GrupoMenu[] = [
+    {
+      titulo: "Pastor",
+      itens: ehPastor
+        ? [
+            { href: "/dashboard", rotulo: "Dashboard", icone: "grafico" },
+            { href: "/avisos", rotulo: "Avisos", icone: "megafone" },
+            { href: "/saidas", rotulo: "Saídas", icone: "saida", contador: saidasNovas },
+            { href: "/convites", rotulo: "Líderes e células", icone: "pessoas" },
+            { href: "/importacao", rotulo: "Importar membros", icone: "planilha" },
+            { href: "/whatsapp", rotulo: "WhatsApp", icone: "whatsapp", alerta: !whatsapp?.conectado },
+          ]
+        : [],
+    },
+    {
+      titulo: "Minhas células",
+      itens: minhasCelulas.map((c) => ({ href: `/celulas/${c.id}`, rotulo: c.nome, icone: "casa" as const })),
+    },
+    {
+      titulo: "Igreja",
+      itens: [
+        ...(pode(ator, "visitante:cadastrar") ? [{ href: "/visitantes/novo", rotulo: "Cadastrar visitante", icone: "mais" as const }] : []),
+        ...(pode(ator, "financeiro:ver") ? [{ href: "/financeiro", rotulo: "Financeiro", icone: "dinheiro" as const }] : []),
+      ],
+    },
+  ];
+  const grupos = todos.filter((g) => g.itens.length > 0);
+
+  return (
+    <div className="flex min-h-dvh flex-col lg:flex-row">
+      <Menu grupos={grupos} nome={nome} sair={sair} />
+      <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+    </div>
+  );
+}

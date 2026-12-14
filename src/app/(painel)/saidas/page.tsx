@@ -12,7 +12,7 @@ export default async function Saidas() {
   if (r.novas > 0) await marcarSaidasComoVistas(ator, igrejaId, db);
 
   return (
-    <Pagina subtitulo={`${nome} · Saídas`}>
+    <Pagina>
       <h1 className="text-2xl font-bold">Saídas</h1>
       <p className="-mt-3 text-sm text-suave">Pessoas que responderam SAIR no WhatsApp e não recebem mais mensagens automáticas.</p>
       <Secao titulo="Novas" contador={r.novas}>

@@ -9,5 +9,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Tudo, menos login, cadastro público, API de auth e arquivos estáticos.
-  matcher: ["/((?!entrar|cadastro|convite|api/auth|_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/((?!entrar|cadastro|convite|api/auth|api/whatsapp|_next/static|_next/image|favicon.ico).*)"],
 };

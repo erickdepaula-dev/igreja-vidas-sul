@@ -8,7 +8,7 @@ export default async function Importacao() {
   const { nome, ator } = await exigirSessao();
   if (!pode(ator, "importacao:executar")) redirect("/");
   return (
-    <Pagina subtitulo={`${nome} · Importar membros`}>
+    <Pagina>
       <h1 className="text-2xl font-bold">Importar membros</h1>
       <div className={`${classeCartao} p-4 text-sm leading-relaxed text-[#c9c9c4]`}>
         <p className="font-semibold text-texto">Colunas da planilha (1ª linha):</p>

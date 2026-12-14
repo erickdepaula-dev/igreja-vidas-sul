@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { pode } from "@/acesso/pode";
 import { Pagina } from "@/componentes/ui";
 import { db } from "@/lib/db";
@@ -8,6 +9,7 @@ import { exigirSessao } from "@/lib/servidor";
 export default async function Inicio() {
   const { nome, ator, igrejaId } = await exigirSessao();
   const ehPastor = pode(ator, "dashboard:ver");
+  if (ehPastor) redirect("/dashboard");
   const saidasNovas = ehPastor
     ? await db.pessoa.count({ where: { igrejaId, optOutEm: { not: null }, optOutVistoEm: null } })
     : 0;
@@ -28,7 +30,7 @@ export default async function Inicio() {
   ].filter((a) => a.visivel);
 
   return (
-    <Pagina subtitulo={`Olá, ${nome}`}>
+    <Pagina>
       <nav className="flex flex-col gap-3" aria-label="Atalhos">
         {atalhos.map((a) => (
           <Link key={a.href} href={a.href} className="flex min-h-16 items-center gap-3 rounded-xl border border-borda bg-cartao px-4 py-3 hover:border-marca-borda">

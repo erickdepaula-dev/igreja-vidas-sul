@@ -18,6 +18,7 @@ model Igreja {
   lancamentos LancamentoFinanceiro[]
   convites    ConviteLider[]
   avisos      Aviso[]
+  whatsapp    ConfiguracaoWhatsApp?
 }
 
 enum Papel {
@@ -323,4 +324,21 @@ model Verificacao {
   expiresAt  DateTime
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
+}
+
+/// Conexão com a Evolution API, configurada pelo pastor na aba WhatsApp (sem mexer em código).
+model ConfiguracaoWhatsApp {
+  id             String   @id @default(cuid())
+  igrejaId       String   @unique
+  igreja         Igreja   @relation(fields: [igrejaId], references: [id])
+  evolutionUrl   String
+  evolutionChave String
+  instancia      String
+  /// Segredo na URL do webhook: só a Evolution sabe chamar.
+  webhookToken   String   @unique
+  conectado      Boolean  @default(false)
+  numero         String?
+  /// Liga/desliga os envios automáticos sem desconectar o número.
+  enviosAtivos   Boolean  @default(true)
+  atualizadoEm   DateTime @updatedAt
 }

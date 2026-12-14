@@ -16,7 +16,7 @@ export default async function Convites() {
   const agora = new Date();
 
   return (
-    <Pagina subtitulo={`${nome} · Líderes e células`}>
+    <Pagina>
       <h1 className="text-2xl font-bold">Convidar líder</h1>
       <p className="-mt-3 text-sm text-suave">O líder cria a própria conta e a célula pelo link. Depois informa o endereço da célula.</p>
       <GerarConvite />

@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { pode } from "@/acesso/pode";
 import { alertasSemRetorno } from "@/celulas/alertaSemRetorno";
 import { alertasDeFalta } from "@/celulas/presenca";
-import { Cabecalho } from "@/componentes/Cabecalho";
 import { Lista, MESES, mesDaUrl, reais, Secao, SeletorMes } from "@/componentes/ui";
 import { resumoDashboard } from "@/dashboard/resumoDashboard";
 import { db } from "@/lib/db";
@@ -30,8 +29,7 @@ export default async function Dashboard({ searchParams }: Props) {
   const conversao = p.visitantes > 0 ? Math.round((p.convertidos / p.visitantes) * 100) : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-3xl flex-col">
-      <Cabecalho subtitulo={`Olá, ${nome}`} />
+    <main className="mx-auto flex w-full max-w-3xl flex-col">
 
       <div className="flex flex-col gap-6 p-5 pb-12">
         <SeletorMes rota="/dashboard" mes={mes} />

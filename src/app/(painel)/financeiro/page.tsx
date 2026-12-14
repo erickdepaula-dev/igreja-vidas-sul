@@ -22,7 +22,7 @@ export default async function Financeiro({ searchParams }: Props) {
   const saidas = lista.filter((l) => l.tipo === "despesa").reduce((s, l) => s + l.valorCentavos, 0);
 
   return (
-    <Pagina subtitulo={`${nome} · Financeiro`} largura="3xl">
+    <Pagina largura="3xl">
       <SeletorMes rota="/financeiro" mes={mes} />
 
       <div className="grid grid-cols-3 gap-3">
