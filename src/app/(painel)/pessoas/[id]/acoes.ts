@@ -25,7 +25,7 @@ export async function salvarPessoa(pessoaId: string, _anterior: Resposta, form: 
   const t = (c: string) => String(form.get(c) ?? "").trim();
   const r = await editarPessoa(
     s.ator, s.igrejaId, pessoaId,
-    { nome: t("nome"), telefone: t("telefone"), nascimento: t("nascimento"), celulaId: t("celulaId"), status: t("status") as StatusPessoa, batismo: t("batismo"), conjuge: lerConjuge(form) },
+    { nome: t("nome"), telefone: t("telefone"), nascimento: t("nascimento"), celulaId: t("celulaId"), status: t("status") as StatusPessoa, batizado: t("batizado"), batismo: t("batismo"), conjuge: lerConjuge(form) },
     hojeNaIgreja(), db,
   );
   if (!r.ok) return { ok: false, erro: MENSAGENS[r.erro] };

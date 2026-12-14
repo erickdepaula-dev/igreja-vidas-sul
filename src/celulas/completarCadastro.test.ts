@@ -33,25 +33,25 @@ beforeEach(async () => {
 });
 afterAll(() => dbTeste.$disconnect());
 
-const dados = (extra: Partial<DadosCadastro> = {}): DadosCadastro => ({ nascimento: "10/05/1990", batismo: "", conjuge: { tipo: "nenhum" }, ...extra });
+const dados = (extra: Partial<DadosCadastro> = {}): DadosCadastro => ({ nascimento: "10/05/1990", batizado: "nao", batismo: "", conjuge: { tipo: "nenhum" }, ...extra });
 const completar = (pessoaId: string, d = dados(), ator = lider) => completarCadastro(ator, celulaA, pessoaId, d, agora, dbTeste);
 
 describe("completarCadastro", () => {
   it("salva nascimento e batismo e tira o membro da lista de pendentes", async () => {
     expect((await cadastrosPendentes(celulaA, dbTeste)).map((p) => p.nome)).toEqual(["Ana", "Bruno"]);
 
-    expect(await completar(ana, dados({ batismo: "01/02/2010" }))).toEqual({ ok: true });
+    expect(await completar(ana, dados({ batizado: "sim", batismo: "01/02/2010" }))).toEqual({ ok: true });
 
     const p = await dbTeste.pessoa.findUniqueOrThrow({ where: { id: ana } });
     expect(p.dataNascimento?.toISOString().slice(0, 10)).toBe("1990-05-10");
-    expect(p.batismoEm?.toISOString().slice(0, 10)).toBe("2010-02-01");
+    expect([p.batizado, p.batismoEm?.toISOString().slice(0, 10)]).toEqual([true, "2010-02-01"]);
     expect((await cadastrosPendentes(celulaA, dbTeste)).map((x) => x.nome)).toEqual(["Bruno"]);
   });
 
   it("nascimento é obrigatório e não pode ser futuro", async () => {
     expect(await completar(ana, dados({ nascimento: "" }))).toEqual({ ok: false, erro: "nascimento_invalido" });
     expect(await completar(ana, dados({ nascimento: "01/01/2030" }))).toEqual({ ok: false, erro: "nascimento_invalido" });
-    expect(await completar(ana, dados({ batismo: "31/02/2000" }))).toEqual({ ok: false, erro: "batismo_invalido" });
+    expect(await completar(ana, dados({ batizado: "sim", batismo: "31/02/2000" }))).toEqual({ ok: false, erro: "batismo_invalido" });
   });
 
   it("cônjuge da célula fica vinculado nos dois cadastros", async () => {
@@ -76,5 +76,19 @@ describe("completarCadastro", () => {
     expect(await completar(carla)).toEqual({ ok: false, erro: "nao_encontrado" });
     expect(await completarCadastro({ papeis: ["lider"], celulasLideradas: [celulaB] }, celulaA, ana, dados(), agora, dbTeste))
       .toEqual({ ok: false, erro: "sem_permissao" });
+  });
+});
+
+describe("batismo", () => {
+  it("líder precisa dizer se é batizado; a data é opcional", async () => {
+    expect(await completar(ana, dados({ batizado: "" }))).toEqual({ ok: false, erro: "batismo_invalido" });
+    expect(await completar(ana, dados({ batizado: "sim" }))).toEqual({ ok: true });
+    const p = await dbTeste.pessoa.findUniqueOrThrow({ where: { id: ana } });
+    expect([p.batizado, p.batismoEm]).toEqual([true, null]);
+
+    // "Não" apaga a data que houvesse.
+    await completar(ana, dados({ batizado: "nao", batismo: "01/02/2010" }));
+    const q = await dbTeste.pessoa.findUniqueOrThrow({ where: { id: ana } });
+    expect([q.batizado, q.batismoEm]).toEqual([false, null]);
   });
 });

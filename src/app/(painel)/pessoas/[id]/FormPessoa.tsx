@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Campo } from "@/componentes/Campo";
+import { CampoBatismo, type Batizado } from "@/componentes/CampoBatismo";
 import { CampoConjuge, type TipoConjuge } from "@/componentes/CampoConjuge";
 import { classeBotao, classeCampo, classeCartao } from "@/componentes/ui";
 import { salvarPessoa, type Resposta } from "./acoes";
@@ -15,6 +16,7 @@ type Props = {
   status: string;
   celulas: { id: string; nome: string; lider: string }[];
   status_opcoes: [string, string][];
+  batizado: Batizado;
   batismo: string;
   conjuge: { tipo: TipoConjuge; id: string; nome: string };
   pessoas: { id: string; nome: string }[];
@@ -44,7 +46,7 @@ export function FormPessoa(p: Props) {
           </select>
         </label>
       </div>
-      <Campo rotulo="Batismo (opcional)" name="batismo" inputMode="numeric" placeholder="dd/mm/aaaa" defaultValue={p.batismo} />
+      <CampoBatismo batizado={p.batizado} data={p.batismo} permitirNaoInformado />
       <CampoConjuge tipo={p.conjuge.tipo} conjugeId={p.conjuge.id} conjugeNome={p.conjuge.nome} opcoes={p.pessoas} rotuloPessoa="Da igreja" />
       {r ? (r.ok ? <p role="status" className="text-sm text-marca-claro">Salvo.</p> : <p role="alert" className="text-sm text-erro">{r.erro}</p>) : null}
       <button type="submit" disabled={salvando} className={classeBotao}>{salvando ? "Salvando…" : "Salvar"}</button>

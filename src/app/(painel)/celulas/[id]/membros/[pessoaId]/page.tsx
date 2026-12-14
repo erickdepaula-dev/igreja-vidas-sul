@@ -48,6 +48,7 @@ export default async function CadastroMembro({ params }: Props) {
         celulaId={id}
         pessoaId={pessoaId}
         nascimento={br(pessoa.dataNascimento)}
+        batizado={pessoa.batizado === null ? "" : pessoa.batizado ? "sim" : "nao"}
         batismo={br(pessoa.batismoEm)}
         conjugeTipo={pessoa.conjugeId ? "pessoa" : pessoa.conjugeNome ? "nome" : "nenhum"}
         conjugeId={pessoa.conjugeId ?? ""}

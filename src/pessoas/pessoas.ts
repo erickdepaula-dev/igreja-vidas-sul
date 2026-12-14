@@ -3,7 +3,7 @@ import type { StatusPessoa } from "../generated/prisma/enums";
 import { pode, type Ator } from "../acesso/pode";
 import { lerData } from "../importacao/importarMembros";
 import { normalizarTelefone } from "../visitantes/cadastrarVisitante";
-import { camposConjuge, gravarConjuge, type ConjugeInformado } from "./conjuge";
+import { camposConjuge, gravarConjuge, lerBatismo, type ConjugeInformado } from "./conjuge";
 
 /** Quantos encontros recentes entram na conta de frequência. */
 export const ENCONTROS_FREQUENCIA = 8;
@@ -128,8 +128,8 @@ export async function fichaPessoa(ator: Ator, igrejaId: string, pessoaId: string
   };
 }
 
-/** `batismo` e `conjuge` ausentes ficam como estão. */
-export type EdicaoPessoa = { nome: string; telefone: string; nascimento: string; celulaId: string; status: StatusPessoa; batismo?: string; conjuge?: ConjugeInformado };
+/** `batizado`/`batismo` e `conjuge` ausentes ficam como estão. Salvar um membro conclui a tarefa "completar cadastro". */
+export type EdicaoPessoa = { nome: string; telefone: string; nascimento: string; celulaId: string; status: StatusPessoa; batizado?: string; batismo?: string; conjuge?: ConjugeInformado };
 
 export type ResultadoEdicao = { ok: true } | { ok: false; erro: "sem_permissao" | "dados_invalidos" | "telefone_invalido" | "telefone_em_uso" | "celula_invalida" | "batismo_invalido" | "conjuge_invalido" };
 
@@ -145,8 +145,8 @@ export async function editarPessoa(ator: Ator, igrejaId: string, pessoaId: strin
   const pessoa = await db.pessoa.findFirst({ where: { id: pessoaId, igrejaId } });
   if (!pessoa) return { ok: false, erro: "dados_invalidos" };
   if (await db.pessoa.findFirst({ where: { igrejaId, telefone, id: { not: pessoaId } }, select: { id: true } })) return { ok: false, erro: "telefone_em_uso" };
-  const batismo = e.batismo === undefined ? undefined : lerData(e.batismo);
-  if (batismo === "invalida") return { ok: false, erro: "batismo_invalido" };
+  const batismo = e.batizado === undefined ? undefined : lerBatismo(e.batizado, e.batismo ?? "", new Date());
+  if (batismo === null) return { ok: false, erro: "batismo_invalido" };
   const conjuge = e.conjuge ? camposConjuge(pessoaId, e.conjuge) : undefined;
   if (conjuge === null || (conjuge?.conjugeId && !(await db.pessoa.findFirst({ where: { id: conjuge.conjugeId, igrejaId }, select: { id: true } })))) return { ok: false, erro: "conjuge_invalido" };
   if (e.celulaId && !(await db.celula.findFirst({ where: { id: e.celulaId, igrejaId }, select: { id: true } }))) return { ok: false, erro: "celula_invalida" };
@@ -156,7 +156,8 @@ export async function editarPessoa(ator: Ator, igrejaId: string, pessoaId: strin
     await tx.pessoa.update({
       where: { id: pessoaId },
       data: {
-        nome, telefone, status: e.status, dataNascimento: nascimento, ...(batismo !== undefined ? { batismoEm: batismo } : {}),
+        nome, telefone, status: e.status, dataNascimento: nascimento, ...batismo,
+        ...(e.status === "membro" && !pessoa.cadastroCompletoEm ? { cadastroCompletoEm: new Date() } : {}),
         ...(virouMembro && !pessoa.membroDesde ? { membroDesde: new Date(`${hoje}T00:00:00Z`) } : {}),
       },
     });

@@ -1,11 +1,12 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import { pode, type Ator } from "../acesso/pode";
 import { lerData } from "../importacao/importarMembros";
-import { camposConjuge, gravarConjuge, type ConjugeInformado } from "../pessoas/conjuge";
+import { camposConjuge, gravarConjuge, lerBatismo, type ConjugeInformado } from "../pessoas/conjuge";
 
 export type { ConjugeInformado };
 
-export type DadosCadastro = { nascimento: string; batismo: string; conjuge: ConjugeInformado };
+/** `batizado`: "sim" ou "nao" (obrigatório para o líder); `batismo`: data opcional. */
+export type DadosCadastro = { nascimento: string; batizado: string; batismo: string; conjuge: ConjugeInformado };
 
 export type ResultadoCadastro =
   | { ok: true }
@@ -36,15 +37,15 @@ export async function completarCadastro(
 
   const nascimento = lerData(dados.nascimento);
   if (!nascimento || nascimento === "invalida" || nascimento > agora) return { ok: false, erro: "nascimento_invalido" };
-  const batismo = lerData(dados.batismo);
-  if (batismo === "invalida" || (batismo && batismo > agora)) return { ok: false, erro: "batismo_invalido" };
+  const batismo = dados.batizado ? lerBatismo(dados.batizado, dados.batismo, agora) : null;
+  if (!batismo) return { ok: false, erro: "batismo_invalido" };
 
   const conjuge = camposConjuge(pessoaId, dados.conjuge);
   // O líder só vincula alguém da própria célula.
   if (!conjuge || (conjuge.conjugeId && !(await daCelula(conjuge.conjugeId)))) return { ok: false, erro: "conjuge_invalido" };
 
   await db.$transaction(async (tx) => {
-    await tx.pessoa.update({ where: { id: pessoaId }, data: { dataNascimento: nascimento, batismoEm: batismo, cadastroCompletoEm: agora } });
+    await tx.pessoa.update({ where: { id: pessoaId }, data: { dataNascimento: nascimento, ...batismo, cadastroCompletoEm: agora } });
     await gravarConjuge(tx, pessoaId, pessoa.conjugeId, conjuge);
   });
   return { ok: true };

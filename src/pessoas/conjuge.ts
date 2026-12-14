@@ -34,3 +34,15 @@ export function lerConjuge(form: FormData): ConjugeInformado {
   if (tipo === "nome") return { tipo, nome: t("conjugeNome") };
   return { tipo: "nenhum" };
 }
+
+/** Batizado: "sim", "nao" ou "" (não informado). A data é opcional e só vale para quem é batizado. */
+export function lerBatismo(batizado: string, data: string, agora: Date): { batizado: boolean | null; batismoEm: Date | null } | null {
+  if (batizado !== "sim") return batizado === "nao" ? { batizado: false, batismoEm: null } : batizado === "" ? { batizado: null, batismoEm: null } : null;
+  const d = data.trim();
+  if (!d) return { batizado: true, batismoEm: null };
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(d);
+  if (!m) return null;
+  const [dia, mes, ano] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const em = new Date(Date.UTC(ano, mes - 1, dia));
+  return em.getUTCDate() === dia && em.getUTCMonth() === mes - 1 && em <= agora ? { batizado: true, batismoEm: em } : null;
+}

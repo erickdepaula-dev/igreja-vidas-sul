@@ -115,6 +115,8 @@ model Pessoa {
   /// Data em que o pastor confirmou como membro.
   membroDesde        DateTime?         @db.Date
   dataNascimento     DateTime?         @db.Date
+  /// Nulo = não informado. A data do batismo é opcional (muitos não lembram).
+  batizado           Boolean?
   batismoEm          DateTime?         @db.Date
   /// Cônjuge cadastrado na igreja; se não for, só o nome em `conjugeNome`.
   conjugeId          String?

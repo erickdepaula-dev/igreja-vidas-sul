@@ -39,7 +39,7 @@ export default async function FichaPessoa({ params }: Props) {
         <p className="text-sm text-suave">
           Cônjuge:{" "}
           {p.conjuge ? <Link href={`/pessoas/${p.conjuge.id}`} className="text-marca-claro underline">{p.conjuge.nome}</Link> : p.conjugeNome ? <span className="text-texto">{p.conjugeNome}</span> : "não informado"}
-          {" · "}Batismo: {p.batismoEm ? <span className="text-texto">{dataBr(p.batismoEm)}</span> : "não informado"}
+          {" · "}Batizado: {p.batizado === null ? "não informado" : <span className="text-texto">{p.batizado ? `sim${p.batismoEm ? ` (${dataBr(p.batismoEm)})` : ""}` : "não"}</span>}
         </p>
         <div className="mt-1 flex flex-wrap gap-2 text-xs">
           {p.status === "membro" && !p.cadastroCompletoEm ? <span className="rounded-full bg-linha px-2 py-0.5 text-suave">Cadastro por completar pelo líder</span> : null}
@@ -66,6 +66,7 @@ export default async function FichaPessoa({ params }: Props) {
           status={p.status}
           celulas={celulas.map((c) => ({ id: c.id, nome: c.nome, lider: c.liderNome }))}
           status_opcoes={Object.entries(ROTULO_STATUS)}
+          batizado={p.batizado === null ? "" : p.batizado ? "sim" : "nao"}
           batismo={p.batismoEm ? dataBr(p.batismoEm) : ""}
           conjuge={{ tipo: p.conjugeId ? "pessoa" : p.conjugeNome ? "nome" : "nenhum", id: p.conjugeId ?? "", nome: p.conjugeNome ?? "" }}
           pessoas={pessoas}

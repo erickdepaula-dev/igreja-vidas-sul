@@ -73,9 +73,10 @@ describe("pessoas", () => {
   it("pastor edita batismo e cônjuge, com vínculo nos dois cadastros", async () => {
     const base = { nome: "Beto", telefone: "11900000002", nascimento: "", status: "membro" as const, celulaId };
     const caio = (await dbTeste.pessoa.findFirstOrThrow({ where: { nome: "Caio" } })).id;
-    expect(await editarPessoa(pastor, igrejaId, beto, { ...base, batismo: "05/06/2015", conjuge: { tipo: "pessoa", pessoaId: caio } }, "2026-12-17", dbTeste)).toEqual({ ok: true });
+    expect(await editarPessoa(pastor, igrejaId, beto, { ...base, batizado: "sim", batismo: "05/06/2015", conjuge: { tipo: "pessoa", pessoaId: caio } }, "2026-12-17", dbTeste)).toEqual({ ok: true });
     const b = await dbTeste.pessoa.findUniqueOrThrow({ where: { id: beto } });
-    expect([b.batismoEm?.toISOString().slice(0, 10), b.conjugeId]).toEqual(["2015-06-05", caio]);
+    expect([b.batizado, b.batismoEm?.toISOString().slice(0, 10), b.conjugeId]).toEqual([true, "2015-06-05", caio]);
+    expect(b.cadastroCompletoEm).not.toBeNull(); // salvar pelo pastor conclui a tarefa do líder
     expect((await dbTeste.pessoa.findUniqueOrThrow({ where: { id: caio } })).conjugeId).toBe(beto);
 
     expect(await editarPessoa(pastor, igrejaId, beto, { ...base, conjuge: { tipo: "nenhum" } }, "2026-12-17", dbTeste)).toEqual({ ok: true });
@@ -83,7 +84,7 @@ describe("pessoas", () => {
     expect((await dbTeste.pessoa.findUniqueOrThrow({ where: { id: beto } })).batismoEm).not.toBeNull();
 
     expect(await editarPessoa(pastor, igrejaId, beto, { ...base, conjuge: { tipo: "pessoa", pessoaId: beto } }, "2026-12-17", dbTeste)).toEqual({ ok: false, erro: "conjuge_invalido" });
-    expect(await editarPessoa(pastor, igrejaId, beto, { ...base, batismo: "99/99/2000" }, "2026-12-17", dbTeste)).toEqual({ ok: false, erro: "batismo_invalido" });
+    expect(await editarPessoa(pastor, igrejaId, beto, { ...base, batizado: "sim", batismo: "99/99/2000" }, "2026-12-17", dbTeste)).toEqual({ ok: false, erro: "batismo_invalido" });
   });
 
   it("só o pastor vê", async () => {
