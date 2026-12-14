@@ -21,6 +21,6 @@ export async function enviarAviso(_anterior: EstadoAviso, form: FormData): Promi
   const s = await exigirSessao();
   const r = await criarAviso(s.ator, s.igrejaId, s.usuarioId, texto, new Date(), db);
   if (!r.ok) return { tipo: "erro", mensagem: MENSAGENS[r.erro], texto };
-  revalidatePath("/avisos");
+  revalidatePath("/whatsapp");
   return { tipo: "ok", destinatarios: r.destinatarios };
 }

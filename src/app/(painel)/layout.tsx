@@ -10,12 +10,13 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
   const { nome, ator, igrejaId } = await exigirSessao();
   const ehPastor = pode(ator, "dashboard:ver");
 
-  const [saidasNovas, minhasCelulas, whatsapp] = await Promise.all([
+  const [saidasNovas, minhasCelulas, whatsapp, conversasAguardando] = await Promise.all([
     ehPastor ? db.pessoa.count({ where: { igrejaId, optOutEm: { not: null }, optOutVistoEm: null } }) : 0,
     ator.celulasLideradas.length
       ? db.celula.findMany({ where: { id: { in: [...ator.celulasLideradas] }, igrejaId }, orderBy: { nome: "asc" }, select: { id: true, nome: true } })
       : [],
     ehPastor ? db.configuracaoWhatsApp.findUnique({ where: { igrejaId }, select: { conectado: true } }) : null,
+    ehPastor ? db.conversa.count({ where: { igrejaId, modo: "humano", naoLida: true } }) : 0,
   ]);
 
   const todos: GrupoMenu[] = [
@@ -24,11 +25,10 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
       itens: ehPastor
         ? [
             { href: "/dashboard", rotulo: "Dashboard", icone: "grafico" },
-            { href: "/avisos", rotulo: "Avisos", icone: "megafone" },
             { href: "/saidas", rotulo: "Saídas", icone: "saida", contador: saidasNovas },
             { href: "/convites", rotulo: "Líderes e células", icone: "pessoas" },
             { href: "/importacao", rotulo: "Importar membros", icone: "planilha" },
-            { href: "/whatsapp", rotulo: "WhatsApp", icone: "whatsapp", alerta: !whatsapp?.conectado },
+            { href: "/whatsapp", rotulo: "WhatsApp e IA", icone: "whatsapp", alerta: !whatsapp?.conectado, contador: conversasAguardando },
           ]
         : [],
     },

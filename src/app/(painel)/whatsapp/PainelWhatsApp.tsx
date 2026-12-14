@@ -2,9 +2,9 @@
 
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Campo } from "@/componentes/Campo";
-import { classeBotao, classeBotaoSecundario, classeCartao } from "@/componentes/ui";
+import { classeBotao, classeBotaoSecundario, classeCampo, classeCartao } from "@/componentes/ui";
 import {
-  alternarEnvios, desconectarWhatsApp, enviarTeste, salvarModelos, verificarConexao,
+  alternarEnvios, desconectarWhatsApp, enviarTeste, responderConversa, salvarIA, salvarModelos, testarIA, verificarConexao,
   type Resposta, type StatusWhatsApp,
 } from "./acoes";
 
@@ -178,5 +178,116 @@ export function Textos({ modelos }: { modelos: Modelo[] }) {
         <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Salvando…" : "Salvar textos"}</button>
       </form>
     </Cartao>
+  );
+}
+
+export type OpcaoProvedor = { id: string; nome: string; modeloPadrao: string; modelos: string[]; ondePegarChave: string };
+export type DadosIA = { provedor: string; modelo: string; chaveFinal: string | null; ativo: boolean; nomeAtendente: string; instrucoes: string; palavrasHumano: string[]; mensagemTransferencia: string };
+
+const EXEMPLO_INSTRUCOES = `Cultos: domingo às 18h e quarta às 20h.
+Endereço: Rua ..., nº ..., bairro ... (estacionamento ao lado).
+Células: encontros semanais nas casas; o líder entra em contato com quem quiser participar.
+Eventos: ...
+Jeito de falar: acolhedor, simples, sem termos difíceis.`;
+
+export function FormIA({ dados, provedores }: { dados: DadosIA; provedores: OpcaoProvedor[] }) {
+  const [r, acao, enviando] = useActionState(salvarIA, null);
+  const [provedor, setProvedor] = useState(dados.provedor);
+  const [teste, setTeste] = useState<Resposta | null>(null);
+  const [testando, iniciarTeste] = useTransition();
+  const p = provedores.find((x) => x.id === provedor) ?? provedores[0];
+  const mesmaChave = provedor === dados.provedor && dados.chaveFinal;
+  return (
+    <form action={acao} className="flex flex-col gap-4">
+      <Cartao titulo="Provedor de IA" descricao="Escolha a empresa da IA e cole a chave da API. A chave fica guardada no servidor e não aparece de novo.">
+        <fieldset className="grid grid-cols-2 gap-2">
+          <legend className="sr-only">Provedor</legend>
+          {provedores.map((x) => (
+            <label key={x.id} className="flex h-12 cursor-pointer items-center justify-center rounded-lg border border-borda text-sm font-semibold has-checked:border-marca has-checked:bg-marca-fundo has-checked:text-marca-claro">
+              <input type="radio" name="provedor" value={x.id} checked={provedor === x.id} onChange={() => setProvedor(x.id)} className="sr-only" />
+              {x.nome}
+            </label>
+          ))}
+        </fieldset>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo
+            key={provedor}
+            rotulo="Chave da API"
+            name="chaveApi"
+            type="password"
+            autoComplete="off"
+            placeholder={mesmaChave ? `•••• ${dados.chaveFinal} (vazio mantém)` : "Cole a chave aqui"}
+            dica={p ? `Onde pegar: ${p.ondePegarChave}` : undefined}
+          />
+          <label className="flex min-w-0 flex-col gap-1.5 text-sm text-[#c9c9c4]">
+            Modelo
+            <select key={provedor} name="modelo" defaultValue={provedor === dados.provedor ? dados.modelo : ""} className={classeCampo}>
+              <option value="">Padrão ({p?.modeloPadrao})</option>
+              {p?.modelos.map((m) => <option key={m} value={m}>{m}</option>)}
+            </select>
+          </label>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            disabled={testando || !dados.chaveFinal}
+            onClick={() => iniciarTeste(async () => setTeste(await testarIA()))}
+            className="h-11 rounded-lg border border-marca px-4 text-sm font-semibold text-marca disabled:opacity-50"
+          >
+            {testando ? "Testando…" : "Testar IA salva"}
+          </button>
+          <span className="text-xs text-suave">Salve antes de testar.</span>
+        </div>
+        <Retorno r={teste} />
+      </Cartao>
+      <Cartao titulo="Atendente de IA" descricao="Responde as mensagens de membros e visitantes no WhatsApp da igreja, a qualquer hora. Assuntos delicados vão para uma pessoa da equipe.">
+        <label className="flex min-h-11 cursor-pointer items-center justify-between gap-4 rounded-xl border border-borda p-4">
+          <span>
+            <span className="block text-sm font-semibold">Atendente ativo</span>
+            <span className="block text-xs text-suave">Desligado, as mensagens ficam só em Conversas para a equipe responder.</span>
+          </span>
+          <input type="checkbox" name="ativo" role="switch" defaultChecked={dados.ativo} className="peer sr-only" />
+          <span aria-hidden="true" className="relative h-7 w-12 shrink-0 rounded-full bg-borda transition peer-checked:bg-marca after:absolute after:top-1 after:left-1 after:size-5 after:rounded-full after:bg-texto after:transition peer-checked:after:translate-x-5" />
+        </label>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Campo rotulo="Nome do atendente" name="nomeAtendente" defaultValue={dados.nomeAtendente} maxLength={60} />
+          <Campo rotulo="Palavras para chamar uma pessoa" name="palavrasHumano" defaultValue={dados.palavrasHumano.join(", ")} dica="Separe por vírgulas." />
+        </div>
+        <label className="flex flex-col gap-1.5 text-sm text-[#c9c9c4]">
+          Informações da igreja e jeito de atender
+          <textarea
+            name="instrucoes" rows={9} maxLength={8000} defaultValue={dados.instrucoes} placeholder={EXEMPLO_INSTRUCOES}
+            className="rounded-[10px] border border-borda bg-fundo p-3.5 text-base text-texto"
+          />
+          <span className="text-xs text-suave">A IA só responde com o que estiver aqui. O que não souber, ela passa para a equipe, sem inventar.</span>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm text-[#c9c9c4]">
+          Mensagem ao passar para uma pessoa
+          <textarea name="mensagemTransferencia" rows={2} maxLength={1000} defaultValue={dados.mensagemTransferencia} className="rounded-[10px] border border-borda bg-fundo p-3.5 text-base text-texto" />
+        </label>
+        <div className="rounded-xl bg-fundo p-4 text-xs leading-relaxed text-suave">
+          <b className="text-[#c9c9c4]">Sempre vão para a equipe:</b> pedidos para falar com o pastor, luto, crise, saúde, oração urgente, aconselhamento, finanças e reclamações. Em risco de vida, a IA também orienta ligar 188 (CVV) ou 190/192.
+        </div>
+        <Retorno r={r} />
+        <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Salvando…" : "Salvar atendente"}</button>
+      </Cartao>
+    </form>
+  );
+}
+
+export function ResponderConversa({ conversaId, conectado }: { conversaId: string; conectado: boolean }) {
+  const [r, acao, enviando] = useActionState(responderConversa.bind(null, conversaId), null);
+  return (
+    <form action={acao} className="flex flex-col gap-2 border-t border-linha p-3">
+      <div className="flex items-end gap-2">
+        <textarea name="texto" rows={2} required placeholder={conectado ? "Escreva a resposta…" : "Conecte o WhatsApp para responder"} disabled={!conectado}
+          className="min-w-0 flex-1 rounded-[10px] border border-borda bg-fundo p-3 text-base text-texto" />
+        <button type="submit" disabled={enviando || !conectado} className="h-12 shrink-0 rounded-[10px] bg-marca px-4 text-sm font-bold text-fundo disabled:opacity-50">
+          {enviando ? "…" : "Enviar"}
+        </button>
+      </div>
+      {r && !r.ok ? <p role="alert" className="text-sm text-erro">{r.erro}</p> : null}
+      <p className="text-xs text-suave">Ao responder, a conversa fica com a equipe e a IA para de responder esse contato.</p>
+    </form>
   );
 }

@@ -19,6 +19,8 @@ model Igreja {
   convites    ConviteLider[]
   avisos      Aviso[]
   whatsapp    ConfiguracaoWhatsApp?
+  ia          ConfiguracaoIA?
+  conversas   Conversa[]
 }
 
 enum Papel {
@@ -339,4 +341,68 @@ model ConfiguracaoWhatsApp {
   /// Liga/desliga os envios automáticos sem desconectar o número.
   enviosAtivos Boolean  @default(true)
   atualizadoEm DateTime @updatedAt
+}
+
+enum ProvedorIA {
+  anthropic
+  deepseek
+}
+
+/// Atendente de IA que responde no WhatsApp da igreja (provedor, chave e textos ajustados pelo pastor).
+model ConfiguracaoIA {
+  id                    String     @id @default(cuid())
+  igrejaId              String     @unique
+  igreja                Igreja     @relation(fields: [igrejaId], references: [id])
+  ativo                 Boolean    @default(false)
+  provedor              ProvedorIA @default(anthropic)
+  /// Chave da API do provedor (colada pelo pastor; nunca é mostrada de volta inteira).
+  chaveApi              String?
+  /// Vazio = modelo padrão do provedor.
+  modelo                String?
+  nomeAtendente         String     @default("Assistente da Vidas Sul")
+  /// Informações e regras da igreja que a IA pode usar (cultos, endereço, eventos, jeito de falar).
+  instrucoes            String     @default("")
+  /// Palavras que fazem a conversa ir para uma pessoa da equipe.
+  palavrasHumano        String[]   @default(["pastor", "atendente", "pessoa", "humano"])
+  mensagemTransferencia String     @default("Certo! Vou chamar alguém da nossa equipe para falar com você. Aguarde um pouquinho. 🙏")
+  atualizadoEm          DateTime   @updatedAt
+}
+
+enum ModoConversa {
+  ia
+  humano
+}
+
+enum AutorMensagem {
+  contato
+  ia
+  equipe
+}
+
+/// Uma conversa por telefone: histórico do atendimento no WhatsApp.
+model Conversa {
+  id           String             @id @default(cuid())
+  igrejaId     String
+  igreja       Igreja             @relation(fields: [igrejaId], references: [id])
+  telefone     String // só dígitos, com DDD (como Pessoa.telefone)
+  nomeContato  String?
+  modo         ModoConversa       @default(ia)
+  /// A equipe ainda não leu a última mensagem do contato.
+  naoLida      Boolean            @default(false)
+  atualizadaEm DateTime           @default(now())
+  mensagens    MensagemConversa[]
+
+  @@unique([igrejaId, telefone])
+  @@index([igrejaId, atualizadaEm])
+}
+
+model MensagemConversa {
+  id         String        @id @default(cuid())
+  conversaId String
+  conversa   Conversa      @relation(fields: [conversaId], references: [id], onDelete: Cascade)
+  autor      AutorMensagem
+  texto      String
+  em         DateTime      @default(now())
+
+  @@index([conversaId, em])
 }

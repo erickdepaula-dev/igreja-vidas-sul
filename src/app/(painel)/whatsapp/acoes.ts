@@ -3,7 +3,8 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { pode } from "@/acesso/pode";
-import type { ChaveModelo } from "@/generated/prisma/enums";
+import type { ChaveModelo, ProvedorIA } from "@/generated/prisma/enums";
+import { ErroIA, geradorDoProvedor, PROVEDORES } from "@/integracoes/ia";
 import {
   conexaoDaInstancia, criarInstancia, definirWebhook, desconectar, ErroEvolution, estado, evolutionConfigurada,
   numeroConectado, qrCode, remetenteEvolution,
@@ -117,4 +118,75 @@ export async function salvarModelos(_anterior: Resposta | null, form: FormData):
   }
   revalidatePath("/whatsapp");
   return { ok: true, mensagem: "Textos salvos." };
+}
+
+export async function salvarIA(_anterior: Resposta | null, form: FormData): Promise<Resposta> {
+  const s = await sessaoPastor();
+  const t = (c: string) => String(form.get(c) ?? "").trim();
+  const palavrasHumano = t("palavrasHumano").split(",").map((p) => p.trim()).filter(Boolean).slice(0, 20);
+  const provedor = (t("provedor") in PROVEDORES ? t("provedor") : "anthropic") as ProvedorIA;
+  const atual = await db.configuracaoIA.findUnique({ where: { igrejaId: s.igrejaId } });
+  // Chave vazia mantém a salva (a tela nunca mostra a chave inteira). Trocar de provedor exige chave nova.
+  const chaveApi = t("chaveApi") || (atual?.provedor === provedor ? atual.chaveApi : null);
+  const dados = {
+    provedor,
+    chaveApi,
+    modelo: t("modelo").slice(0, 80) || null,
+    ativo: form.get("ativo") === "on" && !!chaveApi,
+    nomeAtendente: t("nomeAtendente").slice(0, 60) || "Assistente da Vidas Sul",
+    instrucoes: t("instrucoes").slice(0, 8000),
+    mensagemTransferencia: t("mensagemTransferencia").slice(0, 1000) || "Vou chamar alguém da nossa equipe. Aguarde um pouquinho. 🙏",
+    palavrasHumano: palavrasHumano.length ? palavrasHumano : ["pastor", "atendente", "pessoa", "humano"],
+  };
+  await db.configuracaoIA.upsert({ where: { igrejaId: s.igrejaId }, create: { igrejaId: s.igrejaId, ...dados }, update: dados });
+  revalidatePath("/whatsapp");
+  if (form.get("ativo") === "on" && !chaveApi) return { ok: false, erro: "Salvo, mas desligado: cole a chave da API do provedor para ligar." };
+  return { ok: true, mensagem: dados.ativo ? "Atendente salvo e ligado." : "Atendente salvo (desligado)." };
+}
+
+/** A equipe responde pelo painel: a conversa passa para atendimento humano. */
+export async function responderConversa(conversaId: string, _anterior: Resposta | null, form: FormData): Promise<Resposta> {
+  const s = await sessaoPastor();
+  const texto = String(form.get("texto") ?? "").trim();
+  if (!texto) return { ok: false, erro: "Escreva a mensagem." };
+  const [conversa, config] = await Promise.all([
+    db.conversa.findFirst({ where: { id: conversaId, igrejaId: s.igrejaId } }),
+    db.configuracaoWhatsApp.findUnique({ where: { igrejaId: s.igrejaId } }),
+  ]);
+  if (!conversa) return { ok: false, erro: "Conversa não encontrada." };
+  if (!config?.conectado) return { ok: false, erro: "Conecte o WhatsApp primeiro." };
+  try {
+    await remetenteEvolution(conexaoDaInstancia(config.instancia)).enviar(paraWhatsApp(conversa.telefone), texto);
+  } catch (e) {
+    return { ok: false, erro: mensagemDeErro(e) };
+  }
+  await db.$transaction([
+    db.mensagemConversa.create({ data: { conversaId, autor: "equipe", texto } }),
+    db.conversa.update({ where: { id: conversaId }, data: { modo: "humano", naoLida: false, atualizadaEm: new Date() } }),
+  ]);
+  revalidatePath("/whatsapp");
+  return { ok: true };
+}
+
+export async function mudarModoConversa(conversaId: string, modo: "ia" | "humano") {
+  const s = await sessaoPastor();
+  await db.conversa.updateMany({ where: { id: conversaId, igrejaId: s.igrejaId }, data: { modo, naoLida: false } });
+  revalidatePath("/whatsapp");
+}
+
+/** Testa a chave e o modelo salvos com uma pergunta simples. */
+export async function testarIA(): Promise<Resposta> {
+  const s = await sessaoPastor();
+  const c = await db.configuracaoIA.findUnique({ where: { igrejaId: s.igrejaId } });
+  if (!c?.chaveApi) return { ok: false, erro: "Salve a chave da API primeiro." };
+  try {
+    const r = await geradorDoProvedor({ ...c, chaveApi: c.chaveApi })(
+      "Você é um teste de conexão. Responda em JSON com resposta curta em português e transferir=false.",
+      [{ role: "user", content: "Diga olá." }],
+    );
+    if (!r.resposta) return { ok: false, erro: "O modelo respondeu, mas fora do formato esperado. Tente outro modelo." };
+    return { ok: true, mensagem: `Funcionando! Resposta do teste: "${r.resposta}"` };
+  } catch (e) {
+    return { ok: false, erro: e instanceof ErroIA ? e.message : "Erro inesperado ao testar a IA." };
+  }
 }

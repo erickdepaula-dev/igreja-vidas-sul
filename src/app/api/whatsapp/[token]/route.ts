@@ -1,10 +1,15 @@
+import { after } from "next/server";
+import { geradorDoProvedor, provedorPronto } from "@/integracoes/ia";
+import { conexaoDaInstancia, evolutionConfigurada, remetenteEvolution } from "@/integracoes/evolution";
 import { db } from "@/lib/db";
+import { ESPERA_ANTES_DE_RESPONDER_MS, registrarMensagemRecebida, responderComIA, telefoneDoWhatsApp } from "@/mensagens/atendenteIA";
 import { receberMensagemWhatsApp } from "@/mensagens/receberMensagemWhatsApp";
 
 type Payload = {
   event?: string;
   data?: {
     state?: string;
+    pushName?: string;
     key?: { remoteJid?: string; fromMe?: boolean };
     message?: { conversation?: string; extendedTextMessage?: { text?: string } };
   };
@@ -36,7 +41,25 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
     const jid = payload.data?.key?.remoteJid ?? "";
     if (!jid || payload.data?.key?.fromMe || !jid.endsWith("@s.whatsapp.net")) return new Response("ignorado");
     const texto = payload.data?.message?.conversation ?? payload.data?.message?.extendedTextMessage?.text ?? "";
-    if (texto) await receberMensagemWhatsApp({ de: jid.split("@")[0] ?? "", texto }, { db });
+    if (!texto) return new Response("sem texto");
+    const de = jid.split("@")[0] ?? "";
+    const saida = await receberMensagemWhatsApp({ de, texto }, { db });
+    const { conversa, em } = await registrarMensagemRecebida(config.igrejaId, telefoneDoWhatsApp(de), texto, payload.data?.pushName?.trim() || null, db);
+
+    // Quem pediu SAIR não recebe resposta automática. A IA roda depois de responder à Evolution.
+    const ia = await db.configuracaoIA.findUnique({ where: { igrejaId: config.igrejaId } });
+    if (saida.acao === "nenhuma" && ia?.ativo && provedorPronto(ia) && evolutionConfigurada()) {
+      const gerar = geradorDoProvedor(ia);
+      const whatsapp = remetenteEvolution(conexaoDaInstancia(config.instancia));
+      after(async () => {
+        try {
+          await new Promise((r) => setTimeout(r, ESPERA_ANTES_DE_RESPONDER_MS));
+          await responderComIA(conversa.id, { db, whatsapp, gerar }, em);
+        } catch (e) {
+          console.error("[ia] atendimento falhou", e);
+        }
+      });
+    }
   }
   return new Response("ok");
 }
