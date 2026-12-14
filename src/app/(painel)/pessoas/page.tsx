@@ -16,7 +16,7 @@ const ROTULO_FILTRO: Record<Filtro, string> = {
   sem_mensagens: "Não recebem mensagens",
 };
 
-type Props = { searchParams: Promise<{ q?: string; filtro?: string; celula?: string; pagina?: string }> };
+type Props = { searchParams: Promise<{ q?: string; filtro?: string; celula?: string; pagina?: string; salvo?: string }> };
 
 /** Membros e visitantes (só o pastor): célula, frequência e faltas. */
 export default async function Pessoas({ searchParams }: Props) {
@@ -44,6 +44,7 @@ export default async function Pessoas({ searchParams }: Props) {
       <header>
         <h1 className="text-2xl font-bold">Membros e visitantes</h1>
         <p className="mt-1 text-sm text-suave">Célula de cada pessoa, frequência nos últimos encontros e faltas seguidas.</p>
+        {p.salvo ? <p role="status" className="mt-3 rounded-xl border border-marca-borda bg-marca-fundo px-4 py-3 text-sm text-marca-claro">Dados de {p.salvo} salvos.</p> : null}
       </header>
 
       <form className="flex flex-col gap-3 sm:flex-row" role="search">

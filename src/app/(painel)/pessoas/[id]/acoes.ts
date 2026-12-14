@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { hojeNaIgreja } from "@/componentes/ui";
 import type { StatusPessoa } from "@/generated/prisma/enums";
 import { db } from "@/lib/db";
@@ -31,5 +32,5 @@ export async function salvarPessoa(pessoaId: string, _anterior: Resposta, form: 
   if (!r.ok) return { ok: false, erro: MENSAGENS[r.erro] };
   revalidatePath(`/pessoas/${pessoaId}`);
   revalidatePath("/pessoas");
-  return { ok: true };
+  redirect(`/pessoas?salvo=${encodeURIComponent(t("nome"))}`);
 }
