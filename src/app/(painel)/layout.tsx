@@ -28,10 +28,11 @@ export default async function LayoutPainel({ children }: { children: ReactNode }
       itens: ehPastor
         ? [
             { href: "/dashboard", rotulo: "Dashboard", icone: "grafico" },
+            { href: "/pessoas", rotulo: "Membros e visitantes", icone: "pessoas" },
             { href: "/sem-celula", rotulo: "Sem célula", icone: "casa", contador: semCelula },
             { href: "/saidas", rotulo: "Saídas", icone: "saida", contador: saidasNovas },
-            { href: "/convites", rotulo: "Líderes e células", icone: "pessoas" },
-            { href: "/equipe", rotulo: "Equipe e permissões", icone: "pessoas" },
+            { href: "/convites", rotulo: "Líderes e células", icone: "casa" },
+            { href: "/equipe", rotulo: "Equipe e permissões", icone: "planilha" },
             { href: "/importacao", rotulo: "Importar membros", icone: "planilha" },
             { href: "/whatsapp", rotulo: "WhatsApp e IA", icone: "whatsapp", alerta: !whatsapp?.conectado, contador: conversasAguardando },
           ]

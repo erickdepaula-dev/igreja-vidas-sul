@@ -65,7 +65,10 @@ export function Menu({ grupos, nome, sair }: Props) {
       <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-marca-fundo text-sm font-bold text-marca-claro">
         {nome.trim().charAt(0).toUpperCase()}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm">{nome}</span>
+      <Link href="/conta" className="min-w-0 flex-1 truncate text-sm hover:text-marca-claro" title="Minha conta">
+        {nome}
+        <span className="block text-xs text-suave">Minha conta</span>
+      </Link>
       <form action={sair}>
         <button type="submit" className="min-h-11 rounded-lg px-2 text-sm font-semibold text-suave hover:text-texto">Sair</button>
       </form>
