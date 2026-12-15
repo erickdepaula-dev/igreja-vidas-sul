@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { Ator } from "../acesso/pode";
 import { resumoDashboard } from "../dashboard/resumoDashboard";
-import { processarParabens } from "../mensagens/aniversarios";
+import { aniversariantesDoMes, processarParabens } from "../mensagens/aniversarios";
 import { receberMensagemWhatsApp } from "../mensagens/receberMensagemWhatsApp";
 import { registrarPresenca } from "../celulas/presenca";
 import { dbTeste, limparBanco } from "../teste/db";
@@ -79,25 +79,33 @@ describe("cadastroPublicoMembro", () => {
     expect(r.ok && r.pessoas.totalMembros).toBe(1);
   });
 
-  it("quem tinha respondido SAIR e agora aceita volta a receber", async () => {
+  it("o link não desfaz o SAIR: quem digitar o telefone de outra pessoa não a reinscreve", async () => {
     await cadastroPublicoMembro(igrejaId, formulario(), deps());
     await receberMensagemWhatsApp({ de: "5511987650009", texto: "SAIR" }, { db: dbTeste });
 
-    await cadastroPublicoMembro(igrejaId, formulario(), deps());
+    expect(await cadastroPublicoMembro(igrejaId, formulario(), deps())).toEqual({ ok: true });
     const enviados: string[] = [];
     await processarParabens(igrejaId, new Date("2026-12-14T09:00:00-03:00"), {
       db: dbTeste, whatsapp: { async enviar(para) { enviados.push(para); } },
     });
-    expect(enviados).toHaveLength(1);
+    expect(enviados).toHaveLength(0);
   });
 
-  it("trocar de líder move a pessoa para a nova célula", async () => {
+  it("quem já deu o aceite não tem o nome trocado pelo link", async () => {
+    await cadastroPublicoMembro(igrejaId, formulario(), deps());
+    await cadastroPublicoMembro(igrejaId, formulario({ nome: "Nome Trocado" }), deps());
+
+    const lista = await aniversariantesDoMes(igrejaId, { mes: "2026-12" }, dbTeste);
+    expect(lista.map((a) => a.nome)).toEqual(["Carla Dias"]);
+  });
+
+  it("quem já deu o aceite não é mudado de célula pelo link (a troca passa pelo líder ou pastor)", async () => {
     await cadastroPublicoMembro(igrejaId, formulario(), deps());
     await cadastroPublicoMembro(igrejaId, formulario({ celulaId: celulaAna }), deps());
 
     const liderRui: Ator = { papeis: ["lider"], celulasLideradas: [celulaRui] };
     expect(await registrarPresenca(liderRui, { celulaId: celulaRui, data: "2026-12-16", presentes: [] }, dbTeste))
-      .toEqual({ ok: true, presentes: 0, faltas: 0 });
+      .toEqual({ ok: true, presentes: 0, faltas: 1 });
   });
 
   it.each([

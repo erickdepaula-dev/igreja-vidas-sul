@@ -3,7 +3,12 @@ import type { StatusPessoa } from "../generated/prisma/enums";
 import { pode, type Ator } from "../acesso/pode";
 
 /** Passos que o líder marca depois do encaminhamento ("novo" é o inicial). */
-export const PASSOS_VISITANTE: readonly StatusPessoa[] = ["contatado", "foi_a_celula", "proposto_membro", "membro"];
+const PASSOS_DO_LIDER: readonly StatusPessoa[] = ["contatado", "foi_a_celula", "proposto_membro"];
+
+/** O líder vai até "proposto a membro"; confirmar como membro é do pastor (PRD 3.1). */
+export function passosDoVisitante(ator: Ator): readonly StatusPessoa[] {
+  return pode(ator, "dashboard:ver") ? [...PASSOS_DO_LIDER, "membro"] : PASSOS_DO_LIDER;
+}
 
 export type ResultadoStatus = { ok: true } | { ok: false; erro: "sem_permissao" | "status_invalido" | "nao_encontrado" };
 
@@ -20,7 +25,7 @@ export async function atualizarStatusVisitante(
   db: PrismaClient,
 ): Promise<ResultadoStatus> {
   if (!pode(ator, "celula:editar", celulaId)) return { ok: false, erro: "sem_permissao" };
-  if (!PASSOS_VISITANTE.includes(status)) return { ok: false, erro: "status_invalido" };
+  if (!passosDoVisitante(ator).includes(status)) return { ok: false, erro: "status_invalido" };
   const enc = await db.encaminhamento.findFirst({ where: { pessoaId, celulaId, canceladoEm: null } });
   if (!enc) return { ok: false, erro: "nao_encontrado" };
 

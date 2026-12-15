@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { geocodificarViaCepNominatim } from "@/integracoes/geocodificador";
 import { db } from "@/lib/db";
+import { ipDaRequisicao } from "@/acesso/protecaoLogin";
 import { criarLimite } from "@/lib/limiteDeEnvios";
 import { cadastroPublicoMembro } from "@/publico/cadastroMembro";
 
@@ -37,7 +38,7 @@ export async function enviarCadastro(_anterior: EstadoCadastro, form: FormData):
   if (t("site") || !abertoEm || Date.now() - abertoEm < TEMPO_MINIMO_MS) return { tipo: "ok", nome: valores.nome };
 
   const h = await headers();
-  const ip = h.get("x-forwarded-for")?.split(",")[0]?.trim() || h.get("x-real-ip") || "desconhecido";
+  const ip = ipDaRequisicao(h);
   if (!limitePorIp.permitir(ip)) return erro("Muitos cadastros seguidos deste aparelho. Aguarde alguns minutos e tente de novo.");
 
   const igreja = await db.igreja.findFirst({ select: { id: true } });

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pode } from "@/acesso/pode";
-import { PASSOS_VISITANTE } from "@/celulas/acompanharVisitante";
+import { passosDoVisitante } from "@/celulas/acompanharVisitante";
 import { alertasDeFalta } from "@/celulas/presenca";
 import { ultimoEncontro } from "@/celulas/resumoDoLider";
 import { visitantesEncaminhados } from "@/celulas/visitantesEncaminhados";
@@ -107,7 +107,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
                     <form action={mudarStatusVisitante.bind(null, id)} className="flex min-w-0 flex-1 gap-2">
                       <input type="hidden" name="pessoaId" value={v.pessoaId} />
                       <select name="status" defaultValue={v.status === "novo" ? "contatado" : v.status} aria-label={`Status de ${v.nome}`} className={`${classeCampo} h-11 flex-1 text-sm`}>
-                        {PASSOS_VISITANTE.map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
+                        {passosDoVisitante(ator).map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
                       </select>
                       <button type="submit" className="h-11 shrink-0 rounded-lg bg-marca px-3 text-sm font-bold text-fundo">OK</button>
                     </form>

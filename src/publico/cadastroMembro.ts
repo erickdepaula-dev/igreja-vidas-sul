@@ -35,7 +35,7 @@ export type ResultadoFormulario =
   | { ok: false; erro: "aceite_obrigatorio" | "telefone_invalido" | "celula_invalida" | "dados_invalidos" };
 
 /**
- * Link enviado no grupo da igreja: a pessoa se cadastra, escolhe o líder e vira membro
+ * Link enviado no grupo da igreja: a pessoa (nova ou importada sem aceite) escolhe o líder e vira membro
  * da célula dele, com o consentimento registrado como "autocadastro".
  */
 export async function cadastroPublicoMembro(
@@ -54,6 +54,12 @@ export async function cadastroPublicoMembro(
   const celula = await db.celula.findFirst({ where: { id: form.celulaId, igrejaId } });
   if (!celula) return { ok: false, erro: "celula_invalida" };
 
+  // Página aberta: qualquer um pode digitar o telefone de outra pessoa. Quem já deu o aceite
+  // ou respondeu SAIR não é alterado por aqui (nome, célula, SAIR); a resposta é a mesma,
+  // para não revelar se o número existe. Mudanças nesses casos passam pelo líder ou pastor.
+  const existente = await db.pessoa.findUnique({ where: { igrejaId_telefone: { igrejaId, telefone } } });
+  if (existente && (existente.consentimentoEm || existente.optOutEm)) return { ok: true };
+
   const cep = form.cep.replace(/\D/g, "");
   const numero = form.numero.trim();
   const local = cep.length === 8 ? await deps.geocodificar(cep, numero) : null;
@@ -61,7 +67,6 @@ export async function cadastroPublicoMembro(
 
   const dados = {
     nome, status: "membro" as const, consentimentoEm: agora, consentimentoPor: "autocadastro",
-    optOutEm: null, optOutVistoEm: null,
     ...(cep ? { cep, numero } : {}),
     ...(nascimento ? { dataNascimento: nascimento } : {}),
     ...(local ? {

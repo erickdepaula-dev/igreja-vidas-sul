@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type { Ator } from "../acesso/pode";
 import { dbTeste, limparBanco } from "../teste/db";
 import { alertasSemRetorno } from "./alertaSemRetorno";
-import { atualizarStatusVisitante, registrarAceiteMembro } from "./acompanharVisitante";
+import { atualizarStatusVisitante, passosDoVisitante, registrarAceiteMembro } from "./acompanharVisitante";
 
 let igrejaId: string;
 let celulaId: string;
@@ -33,8 +33,16 @@ describe("atualizarStatusVisitante", () => {
     expect(await alertasSemRetorno(igrejaId, agora, dbTeste)).toEqual([]);
   });
 
-  it("virar membro coloca na célula e registra a data", async () => {
-    await atualizarStatusVisitante(lider, celulaId, pessoaId, "membro", "2026-12-10", dbTeste);
+  it("o líder propõe, mas não confirma membro (quem confirma é o pastor)", async () => {
+    expect(await atualizarStatusVisitante(lider, celulaId, pessoaId, "proposto_membro", "2026-12-10", dbTeste)).toEqual({ ok: true });
+    expect(await atualizarStatusVisitante(lider, celulaId, pessoaId, "membro", "2026-12-10", dbTeste)).toEqual({ ok: false, erro: "status_invalido" });
+    expect(passosDoVisitante(lider)).not.toContain("membro");
+  });
+
+  it("o pastor confirma: virar membro coloca na célula e registra a data", async () => {
+    const pastor: Ator = { papeis: ["pastor"], celulasLideradas: [] };
+    expect(passosDoVisitante(pastor)).toContain("membro");
+    await atualizarStatusVisitante(pastor, celulaId, pessoaId, "membro", "2026-12-10", dbTeste);
 
     const p = await dbTeste.pessoa.findUniqueOrThrow({ where: { id: pessoaId }, include: { celulas: true } });
     expect(p.status).toBe("membro");
