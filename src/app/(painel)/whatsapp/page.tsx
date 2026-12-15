@@ -121,7 +121,7 @@ export default async function WhatsApp({ searchParams }: Props) {
   }
 
   return (
-    <Pagina largura="3xl">
+    <Pagina largura="6xl">
       <header>
         <h1 className="text-2xl font-bold">WhatsApp e IA</h1>
         <p className="mt-1 text-sm text-suave">Conexão do número da igreja, atendente de IA, mensagens automáticas, avisos e conversas.</p>
@@ -210,7 +210,7 @@ async function abaConversas(igrejaId: string, selecionada: string | undefined, c
   });
   const atual = selecionada ? await db.conversa.findFirst({ where: { id: selecionada, igrejaId } }) : null;
   const mensagens = atual
-    ? (await db.mensagemConversa.findMany({ where: { conversaId: atual.id }, orderBy: { em: "desc" }, take: 60 })).reverse()
+    ? await db.mensagemConversa.findMany({ where: { conversaId: atual.id }, orderBy: { em: "desc" }, take: 60 })
     : [];
   if (atual?.naoLida) await db.conversa.update({ where: { id: atual.id }, data: { naoLida: false } });
   const pessoas = await db.pessoa.findMany({ where: { igrejaId, telefone: { in: conversas.map((c) => c.telefone) } }, select: { telefone: true, nome: true } });
@@ -221,8 +221,8 @@ async function abaConversas(igrejaId: string, selecionada: string | undefined, c
   }
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[280px_1fr]">
-      <ul className={`${classeCartao} max-h-[70dvh] divide-y divide-linha overflow-y-auto ${atual ? "hidden lg:block" : ""}`}>
+    <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+      <ul className={`${classeCartao} lg:h-[calc(100dvh-20rem)] lg:min-h-[480px] max-h-[75dvh] divide-y divide-linha overflow-y-auto ${atual ? "hidden lg:block" : ""}`}>
         {conversas.map((c) => (
           <li key={c.id}>
             <Link
@@ -244,7 +244,7 @@ async function abaConversas(igrejaId: string, selecionada: string | undefined, c
       </ul>
 
       {atual ? (
-        <section className={`${classeCartao} flex max-h-[75dvh] flex-col`}>
+        <section className={`${classeCartao} flex h-[75dvh] flex-col lg:h-[calc(100dvh-20rem)] lg:min-h-[480px]`}>
           <header className="flex items-center gap-3 border-b border-linha p-3">
             <Link href="/whatsapp?aba=conversas" className="grid size-10 place-items-center rounded-lg text-suave lg:hidden" aria-label="Voltar às conversas">‹</Link>
             <div className="min-w-0 flex-1">
@@ -257,9 +257,10 @@ async function abaConversas(igrejaId: string, selecionada: string | undefined, c
               </button>
             </form>
           </header>
-          <ol className="flex flex-1 flex-col gap-2 overflow-y-auto p-3">
+          {/* Mais nova primeiro + coluna invertida: a conversa já abre no fim, como no WhatsApp. */}
+          <ol className="flex min-h-0 flex-1 flex-col-reverse gap-2 overflow-y-auto p-3">
             {mensagens.map((msg) => (
-              <li key={msg.id} className={`max-w-[85%] rounded-xl px-3 py-2 text-sm ${msg.autor === "contato" ? "self-start bg-linha" : "self-end bg-marca-fundo text-[#d8eed3]"}`}>
+              <li key={msg.id} className={`max-w-[75%] shrink-0 rounded-xl px-3 py-2 text-sm ${msg.autor === "contato" ? "self-start bg-linha" : "self-end bg-marca-fundo text-[#d8eed3]"}`}>
                 {AUTOR[msg.autor] ? <span className="block text-[10px] font-bold text-marca-claro">{AUTOR[msg.autor]}</span> : null}
                 <span className="whitespace-pre-wrap">{msg.texto}</span>
                 <span className="mt-0.5 block text-right text-[10px] text-suave">{dataHoraBr(msg.em)}</span>

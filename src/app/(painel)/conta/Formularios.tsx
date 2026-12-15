@@ -15,10 +15,10 @@ export function MeusDados(v: { nome: string; usuario: string; telefone: string; 
   return (
     <form action={acao} className={`${classeCartao} flex flex-col gap-4 p-4`}>
       <Campo rotulo="Nome" name="nome" defaultValue={v.nome} autoComplete="name" required />
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Campo rotulo="Usuário" name="usuario" defaultValue={v.usuario} autoCapitalize="none" spellCheck={false} placeholder="Ex.: erick" />
         <Campo rotulo="Telefone" name="telefone" type="tel" defaultValue={v.telefone} placeholder="(00) 00000-0000" />
-        <Campo rotulo="E-mail" name="email" type="email" defaultValue={v.email} />
+        <div className="sm:col-span-2"><Campo rotulo="E-mail" name="email" type="email" defaultValue={v.email} /></div>
       </div>
       <p className="-mt-2 text-xs text-suave">Você entra com qualquer um dos três. Se o usuário já existir, avisamos.</p>
       <Retorno r={r} />

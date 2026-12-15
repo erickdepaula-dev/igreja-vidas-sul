@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { FUSO_IGREJA } from "@/dominio/janelaDeEnvio";
 
 /** Conteúdo de uma tela do painel (o menu vem do layout). */
-export function Pagina({ largura = "md", children }: { largura?: "md" | "3xl"; children: ReactNode }) {
+export function Pagina({ largura = "md", children }: { largura?: "md" | "3xl" | "6xl"; children: ReactNode }) {
   return (
-    <main className={`mx-auto flex w-full flex-col ${largura === "md" ? "max-w-md" : "max-w-3xl"}`}>
+    <main className={`mx-auto flex w-full flex-col ${{ md: "max-w-md", "3xl": "max-w-3xl", "6xl": "max-w-6xl" }[largura]}`}>
       <div className="flex flex-col gap-6 p-5 pb-12">{children}</div>
     </main>
   );

@@ -10,7 +10,7 @@ export default async function Conta() {
   const { usuarioId } = await exigirSessao();
   const u = await db.usuario.findUniqueOrThrow({ where: { id: usuarioId } });
   return (
-    <Pagina>
+    <Pagina largura="3xl">
       <h1 className="text-2xl font-bold">Minha conta</h1>
       <Secao titulo="Meus dados">
         <MeusDados nome={u.nome} usuario={u.usuario ?? ""} telefone={u.telefone ? telefoneLegivel(u.telefone) : ""} email={emailInterno(u.email) ? "" : u.email} />
