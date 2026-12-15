@@ -1,6 +1,7 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import type { TipoLancamento } from "../generated/prisma/enums";
 import { pode, type Ator } from "../acesso/pode";
+import { diaValido } from "../dominio/dia";
 
 /** "1.234,56" / "1234.5" / "R$ 50" → centavos (inteiro). Inválido ou ≤ 0 → null. */
 export function lerValorEmCentavos(texto: string): number | null {
@@ -38,7 +39,7 @@ export async function lancar(
   if (!TIPOS.includes(novo.tipo)) return { ok: false, erro: "tipo_invalido" };
   const valorCentavos = lerValorEmCentavos(novo.valor);
   if (valorCentavos === null) return { ok: false, erro: "valor_invalido" };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(novo.data) || Number.isNaN(Date.parse(`${novo.data}T00:00:00Z`))) {
+  if (!diaValido(novo.data)) {
     return { ok: false, erro: "data_invalida" };
   }
   await db.lancamentoFinanceiro.create({

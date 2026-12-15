@@ -27,7 +27,7 @@ Papéis **combináveis** por pessoa, ligados/desligados pelo pastor no painel:
 3. ViaCEP completa endereço → Nominatim geocodifica. Falhou → diácono marca no mapa ou vai para fila "sem célula".
 4. 24h depois (janela **9h–20h**; fora dela, próximo horário permitido): mensagem de boas-vindas no WhatsApp (texto editável, `{nome}`, `{lider}`), com "Responda SAIR para não receber".
 5. No mesmo momento: célula **mais próxima em até 3 km** (Haversine). Líder recebe WhatsApp + item no painel. Sem célula → fila "sem célula" do pastor. Pastor pode reatribuir.
-6. Respondeu SAIR → bloqueia mensagens e não encaminha.
+6. Respondeu SAIR → bloqueia mensagens e não encaminha. Para voltar a receber, a própria pessoa responde **VOLTAR** do mesmo número (o encaminhamento cancelado não volta sozinho; o líder retoma o contato se fizer sentido).
 7. Líder não atualizou status em **72h** → alerta ao pastor.
 8. Status: `novo → contatado → foi_a_celula → proposto_membro → membro` (pastor confirma o último passo).
 
@@ -38,11 +38,11 @@ Papéis **combináveis** por pessoa, ligados/desligados pelo pastor no painel:
 
 ### 3.3 Células e presença
 - Célula: o pastor cria a célula e escolhe o(s) líder(es). **Endereço (CEP e número, normalmente a casa do líder), localização, dia da semana e horário são definidos pelo próprio líder**; o pastor também pode editar. O endereço exato não é público. O sistema não cria encontros novos.
-- No dia/horário da célula, o líder marca presença dos membros e pode adicionar visitantes. Visitante que aparece na reunião é cadastrado pelo líder ali mesmo: já fica com presença e passa a ser acompanhado pela célula (status "foi à célula"); membro de outra célula só ganha a presença.
+- No dia/horário da célula, o líder marca presença dos membros e pode adicionar visitantes. Visitante que aparece na reunião é cadastrado pelo líder ali mesmo: já fica com presença e passa a ser acompanhado pela célula (status "foi à célula"). Conta como **visita** (entra em "visitantes do mês" e recebe as boas-vindas), mas o líder não recebe o aviso de visitante, porque já conhece a pessoa. Membro de outra célula só ganha a presença e não conta como visitante.
 - **2 faltas seguidas** → alerta no painel do líder e do pastor (sem WhatsApp para o membro).
 
 ### 3.4 Financeiro (manual)
-- Lançamento: tipo (dízimo / oferta / despesa), categoria editável, valor **em centavos (inteiro)**, data, descrição, comprovante opcional.
+- Lançamento: tipo (dízimo / oferta / despesa), categoria editável, valor **em centavos (inteiro)**, data, descrição, comprovante opcional. Datas que não existem (ex.: 31/02) são recusadas, nunca empurradas para outro dia.
 - Dízimo **não** vinculado a membro (menos exposição de dados).
 
 ### 3.5 Dashboard do pastor
@@ -60,7 +60,7 @@ Importação única de **membros** por planilha (CSV exportado do Excel/Google, 
 ### 3.8 Cadastro de membros pelo link do grupo
 - Os líderes se cadastram **antes**. Depois a igreja manda no grupo um link para o formulário público de cadastro.
 - No formulário: nome, telefone, CEP/número, nascimento, **escolha do líder** (lista com líder, célula, bairro, dia e horário — sem telefone nem endereço do líder) e a caixa de **aceite** (obrigatória).
-- Ao enviar, a pessoa vira **membro da célula do líder escolhido**, com o consentimento registrado como "autocadastro". Telefone já existente é atualizado, sem duplicar. Quem tinha respondido SAIR e aceita de novo volta a receber.
+- Ao enviar, a pessoa vira **membro da célula do líder escolhido**, com o consentimento registrado como "autocadastro". Telefone já existente **sem aceite e sem SAIR** (ex.: membro importado) é completado, sem duplicar. Quem **já deu aceite ou respondeu SAIR não é alterado pelo link** (nome, célula, SAIR), e a resposta é a mesma, para não revelar se o número existe; mudanças nesses casos passam pelo líder ou pastor, e quem saiu volta respondendo VOLTAR no WhatsApp.
 - Membro cadastrado pelo líder: caixa de aceite **marcada por padrão**; o sistema guarda **quem** registrou o aceite.
 - Proteção da página pública: campo isca + tempo mínimo de envio e limite de 5 cadastros a cada 10 min por IP (feito em 14/12/2026).
 
@@ -106,7 +106,7 @@ Vitest; testes nas **seams** abaixo, ciclo red → green em fatias verticais. In
 | S2 | `cadastrarVisitante(input, ator)` | cria pessoa+visita; telefone repetido → nova visita; sem consentimento → rejeita; sem coordenada → fila "sem célula". |
 | S3 | `proximoHorarioEnvio(agora+24h)` | dentro de 9–20h mantém; antes das 9h → 9h; após 20h → 9h do dia seguinte (fuso America/Sao_Paulo). |
 | S4 | Worker `processarBoasVindas(job)` | envia via `WhatsAppSender`; opt-out não envia; cria encaminhamento ao líder; falha → retry. |
-| S5 | `receberMensagemWhatsApp(webhook)` | "SAIR" → opt-out e cancela encaminhamento. |
+| S5 | `receberMensagemWhatsApp(webhook)` | "SAIR" → opt-out e cancela encaminhamento; "VOLTAR" (depois do SAIR) → volta a receber. |
 | S6 | `pode(usuario, acao, recurso)` | papéis combináveis; líder só vê a própria célula; só pastor concede Pastor; auditoria registrada. |
 | S7 | `registrarPresenca(encontro, presencas)` | 2 faltas seguidas → alerta para líder e pastor; 1 falta não alerta. |
 | S8 | `resumoDashboard(mes)` | limites do mês corretos (inclui o mês todo, exclui 1º instante do seguinte); conversão; somas em centavos. |

@@ -3,6 +3,8 @@ import { dbTeste, limparBanco } from "../teste/db";
 import { visitantesEncaminhados } from "../celulas/visitantesEncaminhados";
 import { processarBoasVindas } from "./processarBoasVindas";
 import { receberMensagemWhatsApp } from "./receberMensagemWhatsApp";
+import { processarParabens } from "./aniversarios";
+import { saidas } from "../pastor/saidas";
 import type { WhatsAppSender } from "./whatsapp";
 
 const envios: string[] = [];
@@ -64,5 +66,45 @@ describe("receberMensagemWhatsApp", () => {
 
   it("número desconhecido é ignorado", async () => {
     expect(await receberMensagemWhatsApp({ de: "5521900000000", texto: "SAIR" }, deps())).toEqual({ acao: "nenhuma" });
+  });
+});
+
+describe("VOLTAR depois do SAIR", () => {
+  async function parabensDaMaria() {
+    await dbTeste.pessoa.update({ where: { id: pessoaId }, data: { status: "membro", dataNascimento: new Date("1990-12-14T00:00:00Z") } });
+    await dbTeste.mensagemModelo.upsert({
+      where: { igrejaId_chave: { igrejaId, chave: "parabens" } },
+      create: { igrejaId, chave: "parabens", texto: "Parabéns {nome}" },
+      update: {},
+    });
+    const enviados: string[] = [];
+    await processarParabens(igrejaId, new Date("2026-12-14T09:00:00-03:00"), {
+      db: dbTeste, whatsapp: { async enviar(para) { enviados.push(para); } },
+    });
+    return enviados.length;
+  }
+
+  it.each(["VOLTAR", "voltar", " Voltar! "])("'%s' depois do SAIR faz a pessoa voltar a receber", async (texto) => {
+    await receberMensagemWhatsApp({ de: "5511987654321", texto: "SAIR" }, deps());
+
+    expect(await receberMensagemWhatsApp({ de: "5511987654321", texto }, deps())).toEqual({ acao: "voltou" });
+    expect(await parabensDaMaria()).toBe(1);
+  });
+
+  it("VOLTAR de quem nunca saiu não muda nada", async () => {
+    expect(await receberMensagemWhatsApp({ de: "5511987654321", texto: "VOLTAR" }, deps())).toEqual({ acao: "nenhuma" });
+  });
+
+  it("VOLTAR de número desconhecido é ignorado", async () => {
+    expect(await receberMensagemWhatsApp({ de: "5521900000000", texto: "VOLTAR" }, deps())).toEqual({ acao: "nenhuma" });
+  });
+
+  it("quem volta sai da aba Saídas do pastor", async () => {
+    await receberMensagemWhatsApp({ de: "5511987654321", texto: "SAIR" }, deps());
+    await receberMensagemWhatsApp({ de: "5511987654321", texto: "VOLTAR" }, deps());
+
+    const pastor = { papeis: ["pastor" as const], celulasLideradas: [] };
+    const r = await saidas(pastor, igrejaId, dbTeste);
+    expect(r.ok && r.lista).toEqual([]);
   });
 });

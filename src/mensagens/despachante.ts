@@ -75,6 +75,7 @@ export async function cicloDeEnvio(
   }
 
   // 2) Aviso ao líder de quem o pastor encaminhou depois das boas-vindas (fila "sem célula").
+  //    Sem filtro de consentimento de propósito: a mensagem vai para o líder, não para o visitante.
   const atrasado = await db.pessoa.findFirst({
     where: {
       igrejaId, optOutEm: null, id: { notIn: pausados },

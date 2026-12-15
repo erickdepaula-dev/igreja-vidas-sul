@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import { pode, type Ator } from "../acesso/pode";
+import { diaValido } from "../dominio/dia";
 import { normalizarTelefone } from "../visitantes/cadastrarVisitante";
 
 export type VisitanteNaCelula = {
@@ -32,7 +33,7 @@ export async function adicionarVisitanteNaCelula(
 ): Promise<ResultadoVisitanteNaCelula> {
   if (!pode(ator, "celula:marcar_presenca", dados.celulaId)) return { ok: false, erro: "sem_permissao" };
   const nome = dados.nome.trim();
-  if (!nome || !/^\d{4}-\d{2}-\d{2}$/.test(dados.data)) return { ok: false, erro: "dados_invalidos" };
+  if (!nome || !diaValido(dados.data)) return { ok: false, erro: "dados_invalidos" };
   const telefone = normalizarTelefone(dados.telefone);
   if (!telefone) return { ok: false, erro: "telefone_invalido" };
 
@@ -51,12 +52,19 @@ export async function adicionarVisitanteNaCelula(
         })
       : await tx.pessoa.create({ data: { igrejaId: celula.igrejaId, nome, telefone, status: "foi_a_celula", ...consentimento } });
 
-    // Visitante (não membro) passa a ser acompanhado por esta célula.
+    // Visitante (não membro) passa a ser acompanhado por esta célula e conta como visita
+    // (dashboard e boas-vindas). O líder já conhece a pessoa: o aviso ao líder fica como enviado.
     if (pessoa.status !== "membro") {
       await tx.encaminhamento.upsert({
         where: { pessoaId: pessoa.id },
         create: { pessoaId: pessoa.id, celulaId: celula.id, criadoEm: agora },
         update: { celulaId: celula.id, canceladoEm: null },
+      });
+      await tx.visita.create({ data: { igrejaId: celula.igrejaId, pessoaId: pessoa.id, registradaPorId: usuarioId, em: agora } });
+      await tx.mensagemEnviada.upsert({
+        where: { pessoaId_chave_referencia: { pessoaId: pessoa.id, chave: "aviso_lider", referencia: "" } },
+        create: { pessoaId: pessoa.id, chave: "aviso_lider" },
+        update: {},
       });
     }
 

@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../generated/prisma/client";
 import { pode, type Ator } from "../acesso/pode";
+import { diaValido } from "../dominio/dia";
 
 export type MarcacaoPresenca = {
   celulaId: string;
@@ -11,7 +12,7 @@ export type MarcacaoPresenca = {
 
 export type ResultadoPresenca =
   | { ok: true; presentes: number; faltas: number }
-  | { ok: false; erro: "sem_permissao" };
+  | { ok: false; erro: "sem_permissao" | "data_invalida" };
 
 const paraData = (dia: string) => new Date(`${dia}T00:00:00Z`);
 const paraDia = (d: Date) => d.toISOString().slice(0, 10);
@@ -23,6 +24,7 @@ export async function registrarPresenca(
   db: PrismaClient,
 ): Promise<ResultadoPresenca> {
   if (!pode(ator, "celula:marcar_presenca", marcacao.celulaId)) return { ok: false, erro: "sem_permissao" };
+  if (!diaValido(marcacao.data)) return { ok: false, erro: "data_invalida" };
 
   const membros = (await db.celulaMembro.findMany({ where: { celulaId: marcacao.celulaId } })).map((m) => m.pessoaId);
   const presentes = new Set(marcacao.presentes);

@@ -29,7 +29,7 @@ export async function salvarPresenca(celulaId: string, anterior: Estado, form: F
   if (data > hojeNaIgreja()) return { tipo: "erro", mensagem: "Não dá para marcar presença de um encontro futuro." };
   const presentes = form.getAll("presente").map(String);
   const r = await registrarPresenca(s.ator, { celulaId, data, presentes }, db);
-  if (!r.ok) return { tipo: "erro", mensagem: "Você não tem permissão nesta célula." };
+  if (!r.ok) return { tipo: "erro", mensagem: r.erro === "data_invalida" ? "Data inválida." : "Você não tem permissão nesta célula." };
   atualizar(celulaId);
   return ok(anterior, `Presença salva: ${r.presentes} presente(s), ${r.faltas} falta(s).`);
 }

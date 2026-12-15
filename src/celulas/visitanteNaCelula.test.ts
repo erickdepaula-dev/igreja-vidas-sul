@@ -5,6 +5,8 @@ import { alertasSemRetorno } from "./alertaSemRetorno";
 import { registrarPresenca } from "./presenca";
 import { visitantesEncaminhados } from "./visitantesEncaminhados";
 import { adicionarVisitanteNaCelula } from "./visitanteNaCelula";
+import { resumoDashboard } from "../dashboard/resumoDashboard";
+import { processarBoasVindas } from "../mensagens/processarBoasVindas";
 
 let igrejaId: string;
 let celulaId: string;
@@ -70,5 +72,57 @@ describe("visitante direto na célula", () => {
     const outro: Ator = { papeis: ["lider"], celulasLideradas: [outraId] };
     expect(await adicionarVisitanteNaCelula(outro, "u", dados(), agora, dbTeste)).toEqual({ ok: false, erro: "sem_permissao" });
     expect(await adicionarVisitanteNaCelula(lider, "u", { ...dados(), telefone: "123" }, agora, dbTeste)).toEqual({ ok: false, erro: "telefone_invalido" });
+  });
+});
+
+describe("visitante na célula com data impossível", () => {
+  it("recusa 31/02 em vez de gravar o encontro em outro dia", async () => {
+    expect(await adicionarVisitanteNaCelula(lider, "u-lider", { ...dados(), data: "2026-02-31" }, agora, dbTeste))
+      .toEqual({ ok: false, erro: "dados_invalidos" });
+  });
+
+  it("presença também recusa 31/02", async () => {
+    expect(await registrarPresenca(lider, { celulaId, data: "2026-02-31", presentes: [] }, dbTeste))
+      .toEqual({ ok: false, erro: "data_invalida" });
+  });
+});
+
+describe("visitante da célula conta como visita", () => {
+  const pastor: Ator = { papeis: ["pastor"], celulasLideradas: [] };
+
+  it("entra em 'visitantes do mês' no dashboard", async () => {
+    await adicionarVisitanteNaCelula(lider, "u-lider", dados(), agora, dbTeste);
+
+    const r = await resumoDashboard(pastor, igrejaId, "2026-12", dbTeste);
+    expect(r.ok && r.pessoas.visitantes).toBe(1);
+  });
+
+  it("recebe as boas-vindas, mas o líder não é avisado de quem ele mesmo registrou", async () => {
+    await dbTeste.mensagemModelo.createMany({
+      data: [
+        { igrejaId, chave: "boas_vindas", texto: "Olá {nome}" },
+        { igrejaId, chave: "aviso_lider", texto: "Visitante {nome}" },
+      ],
+    });
+    const r = await adicionarVisitanteNaCelula(lider, "u-lider", dados(), agora, dbTeste);
+    if (!r.ok) throw new Error(r.erro);
+    const enviados: string[] = [];
+
+    await processarBoasVindas({ pessoaId: r.pessoaId }, {
+      db: dbTeste, whatsapp: { async enviar(para) { enviados.push(para); } },
+    });
+
+    expect(enviados).toEqual(["5511955550000"]);
+  });
+
+  it("membro de outra célula que visita não conta como visitante", async () => {
+    const membro = await dbTeste.pessoa.create({
+      data: { igrejaId, nome: "Rita", telefone: "11955550000", status: "membro", celulas: { create: { celulaId: outraId } } },
+    });
+    await adicionarVisitanteNaCelula(lider, "u-lider", dados(), agora, dbTeste);
+
+    const r = await resumoDashboard(pastor, igrejaId, "2026-12", dbTeste);
+    expect(r.ok && r.pessoas.visitantes).toBe(0);
+    expect(membro.id).toBeTruthy();
   });
 });
