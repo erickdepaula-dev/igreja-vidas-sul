@@ -9,8 +9,8 @@ const inicial: Estado = { tipo: "inicial" };
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 
 function Retorno({ estado }: { estado: Estado }) {
-  if (estado.tipo === "erro") return <p role="alert" className="text-sm text-erro">{estado.mensagem}</p>;
-  if (estado.tipo === "ok") return <p role="status" className="text-sm text-marca-claro">{estado.mensagem}</p>;
+  if (estado.tipo === "erro") return <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p>;
+  if (estado.tipo === "ok") return <p role="status" className="animar-surgir text-sm text-marca-claro">{estado.mensagem}</p>;
   return null;
 }
 

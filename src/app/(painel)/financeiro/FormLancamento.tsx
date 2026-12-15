@@ -31,8 +31,8 @@ export function FormLancamento({ hoje }: { hoje: string }) {
       </div>
       <Campo rotulo="Categoria (opcional)" name="categoria" placeholder="Ex.: Aluguel, Culto de domingo" />
       <Campo rotulo="Descrição (opcional)" name="descricao" />
-      {estado.tipo === "erro" ? <p role="alert" className="text-sm text-erro">{estado.mensagem}</p> : null}
-      {estado.tipo === "ok" ? <p role="status" className="text-sm text-marca-claro">Lançamento salvo.</p> : null}
+      {estado.tipo === "erro" ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p> : null}
+      {estado.tipo === "ok" ? <p role="status" className="animar-surgir text-sm text-marca-claro">Lançamento salvo.</p> : null}
       <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Salvando…" : "Lançar"}</button>
     </form>
   );

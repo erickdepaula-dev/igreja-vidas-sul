@@ -13,7 +13,7 @@ export function FormEntrar() {
       <Campo rotulo="Usuário, telefone ou e-mail" name="email" defaultValue={estado.email} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       <Campo rotulo="Senha" name="senha" type="password" autoComplete="current-password" required />
       {estado.erro ? (
-        <p role="alert" className="text-sm text-erro">{estado.erro}</p>
+        <p role="alert" className="animar-surgir text-sm text-erro">{estado.erro}</p>
       ) : null}
       <button
         type="submit"

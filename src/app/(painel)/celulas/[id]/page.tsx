@@ -152,7 +152,7 @@ export default async function PainelCelula({ params, searchParams }: Props) {
             </ul>
           </div>
         ) : null}
-        {salvo && membros.some((m) => m.id === salvo) ? <p role="status" className="text-sm text-marca-claro">Cadastro de {membros.find((m) => m.id === salvo)?.nome} salvo.</p> : null}
+        {salvo && membros.some((m) => m.id === salvo) ? <p role="status" className="animar-surgir text-sm text-marca-claro">Cadastro de {membros.find((m) => m.id === salvo)?.nome} salvo.</p> : null}
         <Lista
           vazio="Nenhum membro ainda."
           itens={membros.map((m) => ({

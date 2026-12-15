@@ -29,9 +29,15 @@ export default async function Equipe() {
         <p className="mt-1 text-sm text-suave">Crie contas para diáconos, financeiro e outros pastores. Líderes podem entrar pelo convite em Líderes e células ou ser criados aqui e ligados às células.</p>
       </header>
 
-      <Secao titulo="Nova conta">
-        <NovoMembro />
-      </Secao>
+      {/* Recolhido: no celular a lista da equipe, que é o mais consultado, aparece logo. */}
+      <details className="group">
+        <summary className="pressionavel flex h-12 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-dashed border-borda text-sm font-semibold text-marca-claro hover:border-marca [&::-webkit-details-marker]:hidden">
+          <span aria-hidden="true" className="transition-transform duration-200 group-open:rotate-45">+</span> Nova conta
+        </summary>
+        <div className="animar-surgir mt-3">
+          <NovoMembro />
+        </div>
+      </details>
 
       <Secao titulo="Pessoas com acesso" contador={usuarios.filter((u) => u.ativo).length}>
         <ul className="flex flex-col gap-3">

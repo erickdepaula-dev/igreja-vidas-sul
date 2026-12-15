@@ -25,7 +25,7 @@ export function Importador() {
 
   if (etapa.tipo === "feito") {
     return (
-      <div role="status" className={`${classeCartao} p-4`}>
+      <div role="status" className={`animar-surgir ${classeCartao} p-4`}>
         <p className="font-semibold text-marca-claro">Importação concluída.</p>
         <p className="mt-1 text-sm text-[#c9c9c4]">{etapa.criados} membro(s) criados e {etapa.atualizados} atualizados.</p>
         <p className="mt-2 text-xs text-suave">Os membros importados só recebem mensagens depois que o líder registrar o aceite deles.</p>
@@ -94,7 +94,7 @@ export function Importador() {
         <span className="text-xs text-suave">No Excel ou Google Planilhas: Arquivo → Baixar/Salvar como → CSV</span>
         <input type="file" accept=".csv,text/csv" className="sr-only" disabled={pendente} onChange={(e) => escolherArquivo(e.target.files?.[0])} />
       </label>
-      {etapa.erro ? <p role="alert" className="text-sm text-erro">{etapa.erro}</p> : null}
+      {etapa.erro ? <p role="alert" className="animar-surgir text-sm text-erro">{etapa.erro}</p> : null}
     </div>
   );
 }

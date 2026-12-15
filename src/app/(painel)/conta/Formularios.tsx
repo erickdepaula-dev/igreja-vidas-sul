@@ -7,7 +7,7 @@ import { salvarMeusDados, trocarMinhaSenha, type Resposta } from "./acoes";
 
 function Retorno({ r }: { r: Resposta }) {
   if (!r) return null;
-  return r.ok ? <p role="status" className="text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="text-sm text-erro">{r.erro}</p>;
+  return r.ok ? <p role="status" className="animar-surgir text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="animar-surgir text-sm text-erro">{r.erro}</p>;
 }
 
 export function MeusDados(v: { nome: string; usuario: string; telefone: string; email: string }) {

@@ -44,12 +44,12 @@ export default async function Pessoas({ searchParams }: Props) {
       <header>
         <h1 className="text-2xl font-bold">Membros e visitantes</h1>
         <p className="mt-1 text-sm text-suave">Célula de cada pessoa, frequência nos últimos encontros e faltas seguidas.</p>
-        {p.salvo ? <p role="status" className="mt-3 rounded-xl border border-marca-borda bg-marca-fundo px-4 py-3 text-sm text-marca-claro">Dados de {p.salvo} salvos.</p> : null}
+        {p.salvo ? <p role="status" className="animar-surgir mt-3 rounded-xl border border-marca-borda bg-marca-fundo px-4 py-3 text-sm text-marca-claro">Dados de {p.salvo} salvos.</p> : null}
       </header>
 
       <form className="flex flex-col gap-3 sm:flex-row" role="search">
         {filtro !== "todos" ? <input type="hidden" name="filtro" value={filtro} /> : null}
-        <input name="q" defaultValue={p.q} placeholder="Buscar por nome ou telefone" aria-label="Buscar" className={`${classeCampo} flex-1`} />
+        <input name="q" defaultValue={p.q} placeholder="Buscar por nome ou telefone" aria-label="Buscar" className={`${classeCampo} sm:flex-1`} />
         <select name="celula" defaultValue={p.celula ?? ""} aria-label="Célula" className={`${classeCampo} sm:w-56`}>
           <option value="">Todas as células</option>
           {celulas.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
@@ -64,7 +64,7 @@ export default async function Pessoas({ searchParams }: Props) {
               key={f}
               href={link({ filtro: f === "todos" ? undefined : f, pagina: undefined })}
               aria-current={filtro === f ? "page" : undefined}
-              className="flex h-9 items-center rounded-full border border-borda px-3 text-sm text-[#c9c9c4] aria-[current=page]:border-marca aria-[current=page]:bg-marca-fundo aria-[current=page]:text-marca-claro"
+              className="pressionavel flex h-11 items-center rounded-full border border-borda px-4 text-sm text-[#c9c9c4] transition-colors duration-150 hover:text-texto aria-[current=page]:border-marca aria-[current=page]:bg-marca-fundo aria-[current=page]:text-marca-claro"
             >
               {ROTULO_FILTRO[f]}
             </Link>

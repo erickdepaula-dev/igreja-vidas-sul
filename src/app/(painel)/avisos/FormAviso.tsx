@@ -11,7 +11,7 @@ export function FormAviso({ destinatarios }: { destinatarios: number }) {
 
   if (estado.tipo === "ok") {
     return (
-      <div role="status" className={`${classeCartao} p-4 text-sm leading-relaxed`}>
+      <div role="status" className={`animar-surgir ${classeCartao} p-4 text-sm leading-relaxed`}>
         <p className="font-semibold text-marca-claro">Aviso na fila.</p>
         <p className="mt-1 text-[#c9c9c4]">
           Vai para {estado.destinatarios} pessoa(s), uma de cada vez, com intervalo de 20 a 40 segundos para proteger o número.
@@ -37,7 +37,7 @@ export function FormAviso({ destinatarios }: { destinatarios: number }) {
       <p className="text-xs text-suave">
         Será enviado a {destinatarios} membro(s) que autorizaram mensagens. O rodapé com a opção SAIR é incluído automaticamente. Limite de 1 aviso por dia.
       </p>
-      {estado.tipo === "erro" ? <p role="alert" className="text-sm text-erro">{estado.mensagem}</p> : null}
+      {estado.tipo === "erro" ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p> : null}
       <button type="submit" disabled={enviando || destinatarios === 0} className={classeBotao}>
         {enviando ? "Enviando…" : `Enviar para ${destinatarios} pessoa(s)`}
       </button>

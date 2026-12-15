@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmarAcao } from "@/componentes/ConfirmarAcao";
 import { useActionState, useState, useTransition } from "react";
 import { Campo } from "@/componentes/Campo";
 import { classeBotao, classeCartao } from "@/componentes/ui";
@@ -15,7 +16,7 @@ export const ROTULO_PAPEL: Record<string, { nome: string; dica: string }> = {
 
 function Retorno({ r }: { r: Resposta }) {
   if (!r) return null;
-  return r.ok ? <p role="status" className="text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="text-sm text-erro">{r.erro}</p>;
+  return r.ok ? <p role="status" className="animar-surgir text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="animar-surgir text-sm text-erro">{r.erro}</p>;
 }
 
 /** Campo de usuário que avisa na hora se o nome já existe. */
@@ -38,7 +39,7 @@ function CampoUsuario({ inicial, atual }: { inicial?: string; atual?: string }) 
           iniciar(async () => setAviso(await conferirUsuario(v)));
         }}
       />
-      {aviso === "em_uso" ? <span role="alert" className="text-xs text-erro">Esse usuário já existe. Escolha outro.</span> : null}
+      {aviso === "em_uso" ? <span role="alert" className="animar-surgir text-xs text-erro">Esse usuário já existe. Escolha outro.</span> : null}
       {aviso === "invalido" ? <span className="text-xs text-erro">Use 3 a 30 letras, números, ponto ou _ (sem espaço).</span> : null}
       {aviso === "disponivel" ? <span className="text-xs text-marca-claro">Disponível ✓</span> : null}
     </div>
@@ -121,14 +122,26 @@ export function EditarMembro({ m, souEu, celulas }: { m: DadosMembro; souEu: boo
 
       {!souEu ? (
         <div className="flex flex-col gap-2 border-t border-linha pt-4">
-          <button
-            type="button"
-            disabled={pendente}
-            onClick={() => iniciar(async () => setRAcesso(await alternarAcesso(m.id, !m.ativo)))}
-            className={`h-11 rounded-lg border px-4 text-sm font-semibold ${m.ativo ? "border-erro text-erro" : "border-marca text-marca"}`}
-          >
-            {m.ativo ? "Remover acesso" : "Devolver acesso"}
-          </button>
+          {m.ativo ? (
+            <ConfirmarAcao
+              disabled={pendente}
+              pergunta={`Remover o acesso de ${m.nome}?`}
+              confirmar="Remover"
+              onConfirmar={() => iniciar(async () => setRAcesso(await alternarAcesso(m.id, false)))}
+              className="h-11 rounded-lg border border-erro px-4 text-sm font-semibold text-erro"
+            >
+              Remover acesso
+            </ConfirmarAcao>
+          ) : (
+            <button
+              type="button"
+              disabled={pendente}
+              onClick={() => iniciar(async () => setRAcesso(await alternarAcesso(m.id, true)))}
+              className="h-11 rounded-lg border border-marca px-4 text-sm font-semibold text-marca"
+            >
+              Devolver acesso
+            </button>
+          )}
           <p className="text-xs text-suave">{m.ativo ? "A pessoa sai na hora e não consegue mais entrar. O histórico fica guardado." : "A pessoa volta a entrar com os mesmos dados."}</p>
           <Retorno r={rAcesso} />
         </div>

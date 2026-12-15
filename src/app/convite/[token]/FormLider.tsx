@@ -34,7 +34,7 @@ export function FormLider({ token }: { token: string }) {
       </div>
       <p className="-mt-1.5 text-xs text-suave">O endereço da célula você informa depois de entrar. Ele não fica público.</p>
 
-      {estado.tipo === "erro" ? <p role="alert" className="text-sm text-erro">{estado.mensagem}</p> : null}
+      {estado.tipo === "erro" ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p> : null}
       <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Criando…" : "Criar meu acesso"}</button>
     </form>
   );

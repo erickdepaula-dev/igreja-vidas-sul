@@ -141,7 +141,7 @@ export default async function WhatsApp({ searchParams }: Props) {
               key={a.id}
               href={`/whatsapp?aba=${a.id}`}
               aria-current={aba === a.id ? "page" : undefined}
-              className="flex h-10 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-suave hover:text-texto aria-[current=page]:bg-marca-fundo aria-[current=page]:text-marca-claro"
+              className="flex h-11 items-center gap-1.5 rounded-lg px-4 text-sm font-semibold text-suave hover:text-texto aria-[current=page]:bg-marca-fundo aria-[current=page]:text-marca-claro"
             >
               {a.rotulo}
               {a.id === "conversas" && m.aguardando ? <span className="rounded-full bg-erro px-1.5 text-xs text-fundo">{m.aguardando}</span> : null}

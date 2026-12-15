@@ -4,6 +4,7 @@ import { dataBr, hojeNaIgreja, mesDaUrl, Pagina, reais, Secao, SeletorMes, class
 import { lancamentosDoMes } from "@/financeiro/lancamentos";
 import { db } from "@/lib/db";
 import { exigirSessao } from "@/lib/servidor";
+import { ConfirmarAcao } from "@/componentes/ConfirmarAcao";
 import { apagarLancamento } from "./acoes";
 import { FormLancamento } from "./FormLancamento";
 
@@ -57,7 +58,7 @@ export default async function Financeiro({ searchParams }: Props) {
                   {podeLancar ? (
                     <form action={apagarLancamento}>
                       <input type="hidden" name="id" value={l.id} />
-                      <button type="submit" aria-label={`Excluir lançamento de ${reais(l.valorCentavos)}`} className="grid size-11 place-items-center rounded-lg text-suave hover:text-erro">✕</button>
+                      <ConfirmarAcao ariaLabel={`Excluir lançamento de ${reais(l.valorCentavos)}`} compacto pergunta={`Apagar o lançamento de ${reais(l.valorCentavos)}?`} confirmar="Apagar" className="grid size-11 place-items-center rounded-lg text-suave hover:text-erro">✕</ConfirmarAcao>
                     </form>
                   ) : null}
                 </li>

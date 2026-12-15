@@ -17,7 +17,7 @@ export function FormCadastro({ lideres, abertoEm }: { lideres: OpcaoLider[]; abe
 
   if (estado.tipo === "ok") {
     return (
-      <div className="flex flex-col items-center gap-4 py-10 text-center" role="status">
+      <div className="animar-surgir flex flex-col items-center gap-4 py-10 text-center" role="status">
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#5bd14a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <path d="m8 12 3 3 5-6" />
@@ -70,7 +70,7 @@ export function FormCadastro({ lideres, abertoEm }: { lideres: OpcaoLider[]; abe
         Autorizo a Igreja Vidas Sul a guardar meus dados e a me enviar mensagens pelo WhatsApp. Posso pedir para sair a qualquer momento respondendo SAIR.
       </label>
 
-      {estado.tipo === "erro" ? <p role="alert" className="text-sm text-erro">{estado.mensagem}</p> : null}
+      {estado.tipo === "erro" ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p> : null}
       <button type="submit" disabled={enviando || lideres.length === 0} className={classeBotao}>{enviando ? "Enviando…" : "Fazer meu cadastro"}</button>
     </form>
   );

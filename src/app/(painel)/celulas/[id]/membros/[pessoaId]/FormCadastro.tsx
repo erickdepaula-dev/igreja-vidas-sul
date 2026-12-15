@@ -26,7 +26,7 @@ export function FormCadastro(p: Props) {
       <Campo rotulo="Nascimento" name="nascimento" inputMode="numeric" placeholder="dd/mm/aaaa" defaultValue={p.nascimento} required />
       <CampoBatismo batizado={p.batizado} data={p.batismo} />
       <CampoConjuge tipo={p.conjugeTipo} conjugeId={p.conjugeId} conjugeNome={p.conjugeNome} opcoes={p.opcoes} rotuloPessoa="É da célula" />
-      {estado ? <p role="alert" className="text-sm text-erro">{estado.erro}</p> : null}
+      {estado ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.erro}</p> : null}
       <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Salvando…" : "Salvar cadastro"}</button>
     </form>
   );

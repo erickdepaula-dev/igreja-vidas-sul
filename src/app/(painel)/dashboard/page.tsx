@@ -29,11 +29,13 @@ export default async function Dashboard({ searchParams }: Props) {
   const conversao = p.visitantes > 0 ? Math.round((p.convertidos / p.visitantes) * 100) : null;
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col">
-
+    <main className="mx-auto flex w-full max-w-6xl flex-col">
       <div className="flex flex-col gap-6 p-5 pb-12">
         <SeletorMes rota="/dashboard" mes={mes} />
 
+        {/* Celular: uma coluna. Desktop: números à esquerda, pendências e aniversários à direita. */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
         <Secao titulo="Financeiro">
           <div className="rounded-xl border border-marca-borda bg-marca-fundo p-4">
             <p className="text-xs text-suave">Saldo do mês</p>
@@ -56,7 +58,9 @@ export default async function Dashboard({ searchParams }: Props) {
             <Numero rotulo="Total de membros" valor={String(p.totalMembros)} />
           </div>
         </Secao>
+        </div>
 
+        <div className="flex min-w-0 flex-col gap-6">
         <Secao titulo="Precisa de atenção" contador={semRetorno.length + faltas.length}>
           <Lista
             titulo="Visitantes sem retorno do líder (+72h)"
@@ -76,6 +80,8 @@ export default async function Dashboard({ searchParams }: Props) {
             itens={aniversariantes.map((a) => ({ chave: a.pessoaId, principal: a.nome, destaque: `dia ${a.dia}` }))}
           />
         </Secao>
+        </div>
+        </div>
       </div>
     </main>
   );

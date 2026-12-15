@@ -35,7 +35,7 @@ export function GerarConvite() {
           </div>
         </div>
       ) : null}
-      {estado.tipo === "erro" ? <p role="alert" className="text-sm text-erro">{estado.mensagem}</p> : null}
+      {estado.tipo === "erro" ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p> : null}
       <form action={() => { setCopiado(false); acao(); }}>
         <button type="submit" disabled={gerando} className={`${estado.tipo === "ok" ? classeBotaoSecundario : classeBotao} w-full`}>
           {gerando ? "Gerando…" : estado.tipo === "ok" ? "Gerar outro link" : "Gerar link de convite"}

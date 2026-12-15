@@ -28,7 +28,7 @@ export function NovaCelula({ nome }: { nome: string }) {
           <Campo rotulo="Horário" name="horario" type="time" defaultValue="20:00" required />
         </div>
         <p className="-mt-1.5 text-xs text-suave">Depois você informa o endereço, que não aparece para ninguém.</p>
-        {estado ? <p role="alert" className="text-sm text-erro">{estado.erro}</p> : null}
+        {estado ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.erro}</p> : null}
         <button type="submit" disabled={enviando} className={classeBotao}>{enviando ? "Criando…" : "Criar minha célula"}</button>
       </form>
     </div>

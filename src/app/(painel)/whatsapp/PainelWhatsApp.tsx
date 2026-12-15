@@ -1,5 +1,6 @@
 "use client";
 
+import { ConfirmarAcao } from "@/componentes/ConfirmarAcao";
 import { useActionState, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { Campo } from "@/componentes/Campo";
 import { classeBotao, classeBotaoSecundario, classeCampo, classeCartao } from "@/componentes/ui";
@@ -10,7 +11,7 @@ import {
 
 function Retorno({ r }: { r: Resposta | null }) {
   if (!r) return null;
-  return r.ok ? <p role="status" className="text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="text-sm text-erro">{r.erro}</p>;
+  return r.ok ? <p role="status" className="animar-surgir text-sm text-marca-claro">{r.mensagem}</p> : <p role="alert" className="animar-surgir text-sm text-erro">{r.erro}</p>;
 }
 
 function Cartao({ titulo, descricao, children }: { titulo: string; descricao?: string; children: React.ReactNode }) {
@@ -68,7 +69,7 @@ export function Conexao({ inicial }: { inicial: StatusWhatsApp }) {
         <span className={`rounded-full px-3 py-1 text-sm font-semibold ${rotulo.cor}`}>{rotulo.texto}</span>
         {status.numero ? <span className="text-sm text-suave">+{status.numero}</span> : null}
       </div>
-      {status.erro ? <p role="alert" className="text-sm text-erro">{status.erro}</p> : null}
+      {status.erro ? <p role="alert" className="animar-surgir text-sm text-erro">{status.erro}</p> : null}
       <Retorno r={aviso} />
 
       {status.qr ? (
@@ -90,9 +91,15 @@ export function Conexao({ inicial }: { inicial: StatusWhatsApp }) {
       {status.status === "sem_servidor" ? (
         <p className="text-sm text-suave">O servidor do WhatsApp ainda não foi configurado. Fale com o suporte técnico.</p>
       ) : status.status === "conectado" ? (
-        <button type="button" onClick={sair} disabled={pendente} className={`${classeBotaoSecundario} border-erro text-erro`}>
+        <ConfirmarAcao
+          onConfirmar={sair}
+          disabled={pendente}
+          pergunta="Desconectar? As mensagens automáticas param."
+          confirmar="Desconectar"
+          className={`${classeBotaoSecundario} border-erro text-erro`}
+        >
           {pendente ? "Desconectando…" : "Desconectar número"}
-        </button>
+        </ConfirmarAcao>
       ) : (
         <button type="button" onClick={conectar} disabled={pendente} className={classeBotao}>
           {pendente ? "Gerando…" : status.qr ? "Gerar novo QR Code" : "Conectar WhatsApp"}
@@ -286,7 +293,7 @@ export function ResponderConversa({ conversaId, conectado }: { conversaId: strin
           {enviando ? "…" : "Enviar"}
         </button>
       </div>
-      {r && !r.ok ? <p role="alert" className="text-sm text-erro">{r.erro}</p> : null}
+      {r && !r.ok ? <p role="alert" className="animar-surgir text-sm text-erro">{r.erro}</p> : null}
       <p className="text-xs text-suave">Ao responder, a conversa fica com a equipe e a IA para de responder esse contato.</p>
     </form>
   );

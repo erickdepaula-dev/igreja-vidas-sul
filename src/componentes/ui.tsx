@@ -23,13 +23,15 @@ export function Secao({ titulo, contador, children }: { titulo: string; contador
   );
 }
 
-export const classeBotao = "h-[52px] rounded-xl bg-marca px-4 text-base font-bold text-fundo disabled:opacity-60";
-export const classeBotaoSecundario = "h-[52px] rounded-xl border border-marca px-4 text-base font-semibold text-marca";
+export const classeBotao = "pressionavel h-[52px] rounded-xl bg-marca px-4 text-base font-bold text-fundo hover:bg-[#6ad95a] disabled:opacity-60";
+export const classeBotaoSecundario = "pressionavel h-[52px] rounded-xl border border-marca px-4 text-base font-semibold text-marca hover:bg-marca-fundo";
 export const classeCartao = "rounded-xl border border-borda bg-cartao";
 export const classeCampo = "h-12 min-w-0 rounded-[10px] border border-borda bg-cartao px-3.5 text-base text-texto";
 
 export const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 export const nomeDoMes = (mes: string) => `${MESES[Number(mes.slice(5, 7)) - 1]} de ${mes.slice(0, 4)}`;
+/** "Dezembro de 2026": maiúscula só na primeira letra (o CSS capitalize faria "Dezembro De"). */
+export const tituloDoMes = (mes: string) => { const n = nomeDoMes(mes); return n.charAt(0).toUpperCase() + n.slice(1); };
 export const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 /** "YYYY-MM" de hoje no fuso da igreja. */
@@ -52,12 +54,12 @@ export const mesDaUrl = (pedido?: string) => (pedido && /^\d{4}-(0[1-9]|1[0-2])$
 
 export function SeletorMes({ rota, mes }: { rota: string; mes: string }) {
   const atual = mesAtual();
-  const seta = "grid size-11 place-items-center rounded-lg border border-borda bg-cartao text-lg";
+  const seta = "pressionavel grid size-11 place-items-center rounded-lg border border-borda bg-cartao text-lg hover:border-marca";
   return (
     <nav aria-label="Mês" className="flex items-center justify-between gap-2">
       <Link href={`${rota}?month=${deslocarMes(mes, -1)}`} aria-label="Mês anterior" className={seta}>‹</Link>
       <div className="text-center">
-        <h1 className="text-lg font-semibold capitalize">{nomeDoMes(mes)}</h1>
+        <h1 className="text-lg font-semibold">{tituloDoMes(mes)}</h1>
         {mes === atual ? <p className="text-xs text-suave">mês atual</p> : <Link href={rota} className="text-xs text-marca-claro underline">voltar ao mês atual</Link>}
       </div>
       <Link href={`${rota}?month=${deslocarMes(mes, 1)}`} aria-label="Próximo mês" className={seta}>›</Link>

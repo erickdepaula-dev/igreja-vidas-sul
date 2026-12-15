@@ -14,7 +14,7 @@ export function FormVisitante() {
 
   if (estado.tipo === "ok" && mostrarSucesso) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center" role="status">
+      <div className="animar-surgir flex flex-1 flex-col items-center justify-center gap-4 px-6 py-8 text-center" role="status">
         <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="#5bd14a" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <circle cx="12" cy="12" r="10" />
           <path d="m8 12 3 3 5-6" />
@@ -55,7 +55,7 @@ export function FormVisitante() {
         <input type="checkbox" name="consentimento" defaultChecked={v?.consentimento} className="mt-0.5 size-[22px] shrink-0 accent-marca" />
         O visitante autorizou receber mensagem no WhatsApp e ter o contato enviado ao líder de célula mais próximo.
       </label>
-      {estado.tipo === "erro" ? <p role="alert" className="text-sm text-erro">{estado.mensagem}</p> : null}
+      {estado.tipo === "erro" ? <p role="alert" className="animar-surgir text-sm text-erro">{estado.mensagem}</p> : null}
       <div className="flex-1" />
       <button type="submit" disabled={enviando} className="h-[52px] rounded-xl bg-marca text-base font-bold text-fundo disabled:opacity-60">
         {enviando ? "Salvando…" : "Cadastrar visitante"}

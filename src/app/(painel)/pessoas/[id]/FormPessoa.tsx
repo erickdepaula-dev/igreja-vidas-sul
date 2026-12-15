@@ -48,7 +48,7 @@ export function FormPessoa(p: Props) {
       </div>
       <CampoBatismo batizado={p.batizado} data={p.batismo} permitirNaoInformado />
       <CampoConjuge tipo={p.conjuge.tipo} conjugeId={p.conjuge.id} conjugeNome={p.conjuge.nome} opcoes={p.pessoas} rotuloPessoa="Da igreja" />
-      {r ? (r.ok ? <p role="status" className="text-sm text-marca-claro">Salvo.</p> : <p role="alert" className="text-sm text-erro">{r.erro}</p>) : null}
+      {r ? (r.ok ? <p role="status" className="animar-surgir text-sm text-marca-claro">Salvo.</p> : <p role="alert" className="animar-surgir text-sm text-erro">{r.erro}</p>) : null}
       <button type="submit" disabled={salvando} className={classeBotao}>{salvando ? "Salvando…" : "Salvar"}</button>
     </form>
   );
