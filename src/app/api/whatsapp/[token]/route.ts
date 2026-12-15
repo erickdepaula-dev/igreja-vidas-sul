@@ -10,7 +10,7 @@ type Payload = {
   data?: {
     state?: string;
     pushName?: string;
-    key?: { remoteJid?: string; fromMe?: boolean };
+    key?: { remoteJid?: string; remoteJidAlt?: string; fromMe?: boolean };
     message?: { conversation?: string; extendedTextMessage?: { text?: string } };
   };
 };
@@ -38,8 +38,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ tok
   }
 
   if (evento === "messages.upsert") {
-    const jid = payload.data?.key?.remoteJid ?? "";
-    if (!jid || payload.data?.key?.fromMe || !jid.endsWith("@s.whatsapp.net")) return new Response("ignorado");
+    // Conversas novas chegam com o ID oculto (@lid); o número real vem em remoteJidAlt.
+    const chave = payload.data?.key;
+    const jid = [chave?.remoteJid, chave?.remoteJidAlt].find((j) => j?.endsWith("@s.whatsapp.net")) ?? "";
+    if (!jid || chave?.fromMe) return new Response("ignorado");
     const texto = payload.data?.message?.conversation ?? payload.data?.message?.extendedTextMessage?.text ?? "";
     if (!texto) return new Response("sem texto");
     const de = jid.split("@")[0] ?? "";
