@@ -86,6 +86,8 @@ export default async function WhatsApp({ searchParams }: Props) {
     const ia = await db.configuracaoIA.findUnique({ where: { igrejaId } });
     conteudo = (
       <FormIA
+        // Remonta após salvar: o React limpa o formulário e a tela voltava para o provedor antigo.
+        key={`${ia?.provedor}-${ia?.chaveApi?.slice(-4)}-${ia?.ativo}-${ia?.modelo}`}
         provedores={Object.entries(PROVEDORES).map(([id, p]) => ({ id, ...p }))}
         dados={{
           provedor: ia?.provedor ?? "anthropic",
